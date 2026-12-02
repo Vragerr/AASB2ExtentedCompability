@@ -21,6 +21,7 @@ namespace AASB2ExtendedCompatibility
         private static FieldInfo doors, manager, skipCost, worthItFactor, options;
         private static MethodInfo canEnter, canExit, enterNow, exitNow, notifyArrived;
         private static object entryRole, exitRole;
+        private static FastInvokeHandler enterCheck, exitCheck;
         private static Action<JobDriver> skipPhysical;
         private static Action<Pawn> clearStairs;
         private static ConstructorInfo access;
@@ -32,11 +33,120 @@ namespace AASB2ExtendedCompatibility
         private static readonly ConditionalWeakTable<MapComponent, DoorIndex> index;
         private static readonly ConditionalWeakTable<Pawn, Trip> trips;
         [ThreadStatic] private static bool planning;
+        [ThreadStatic] private static Pawn resumingPortalTrip;
+        [ThreadStatic] private static WorkLegQuery workLegQuery;
+        [ThreadStatic] private static WorkLegQuery spareWorkLegQuery;
+
+        internal sealed class WorkLegQuery
+        {
+            private Map map;
+            private Pawn pawn;
+            private NavigationRevision revision;
+            private Dictionary<WalkKey, bool> checks;
+            private Dictionary<(Building, Danger, bool), bool> permissions;
+            private object[] accessContext;
+            private int generation;
+            private Job job;
+            private IntVec3 position;
+            internal int Checks, Hits;
+
+            internal WorkLegQuery(Map map, Pawn pawn) => Reset(map, pawn);
+
+            internal static WorkLegQuery Rent(Map map, Pawn pawn)
+            {
+                var query = spareWorkLegQuery;
+                if (query == null)
+                    return new WorkLegQuery(map, pawn);
+                spareWorkLegQuery = null;
+                query.Reset(map, pawn);
+                return query;
+            }
+
+            internal void Return()
+            {
+                checks?.Clear();
+                permissions?.Clear();
+                accessContext = null;
+                map = null;
+                pawn = null;
+                revision = null;
+                job = null;
+                spareWorkLegQuery = this;
+            }
+
+            private void Reset(Map map, Pawn pawn)
+            {
+                Checks = Hits = 0;
+                this.map = map;
+                this.pawn = pawn;
+                revision = revisions.GetOrCreateValue(map.reachability);
+                Invalidate();
+            }
+
+            internal void Invalidate()
+            {
+                checks?.Clear();
+                permissions?.Clear();
+                accessContext = null;
+                generation = System.Threading.Volatile.Read(ref revision.Value);
+                job = pawn.CurJob;
+                position = pawn.Position;
+            }
+
+            private void Refresh()
+            {
+                if (generation != System.Threading.Volatile.Read(ref revision.Value) ||
+                    job != pawn.CurJob || position != pawn.Position)
+                    Invalidate();
+            }
+
+            internal bool Permission(Map map, ThingComp comp, Pawn pawn, Danger danger, bool exit)
+            {
+                var door = (Building)comp.parent;
+                if (map != this.map || pawn != this.pawn)
+                    return CheckDoor(map, comp, door, pawn, danger, exit, new[] { access.Invoke(new object[] { pawn, false }) });
+
+                Refresh();
+                permissions ??= new();
+                var key = (door, danger, exit);
+                if (permissions.TryGetValue(key, out bool ok))
+                {
+                    NavigationMeasurements.Record(NavigationMeasurements.Event.WorkPermissionMemoHit);
+                    return ok;
+                }
+                accessContext ??= new[] { access.Invoke(new object[] { pawn, false }) };
+                ok = CheckDoor(map, comp, door, pawn, danger, exit, accessContext);
+                permissions[key] = ok;
+                return ok;
+            }
+
+            internal bool CanReach(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms)
+            {
+                if (map != this.map || parms.pawn != pawn)
+                    return NativeReach(map, start, goal, mode, parms);
+                Refresh();
+                checks ??= new();
+                var key = new WalkKey(start, goal.Cell, goal.Thing, mode, parms, Stairs: false);
+                if (checks.TryGetValue(key, out bool ok))
+                {
+                    Hits++;
+                    NavigationMeasurements.Record(NavigationMeasurements.Event.WorkReachMemoHit);
+                    return ok;
+                }
+
+                Checks++;
+                ok = NativeReach(map, start, goal, mode, parms);
+                if (checks.Count < 512 && generation == System.Threading.Volatile.Read(ref revision.Value))
+                    checks[key] = ok;
+                return ok;
+            }
+        }
+
         [ThreadStatic] private static List<Door> routeDoors;
         private static bool giddyActive, mixedRoutes;
         private static FieldInfo transitPawn, transitDestination, transitMode;
         private static FastInvokeHandler checkNativeAccess;
-        private static readonly ConditionalWeakTable<Pawn, NavigationTrace> traces;
+        private static readonly ConditionalWeakTable<Pawn, NavigationTrace> traces = new();
 
         private sealed class NavigationTrace
         {
@@ -94,7 +204,6 @@ namespace AASB2ExtendedCompatibility
             hosts = new();
             index = new();
             trips = new();
-            traces = new();
             revisions = new();
             giddyActive = ModsConfig.IsActive(GiddyUpSkipdoors.Package);
             var harmony = new Harmony(CompatibilityStatus.HarmonyId + ".skiptech-autonomous");
@@ -180,12 +289,16 @@ namespace AASB2ExtendedCompatibility
                     throw new InvalidOperationException("Skiptech navigation contract changed.");
 
                 checkNativeAccess = HarmonyLib.MethodInvoker.GetHandler(canUse);
+                enterCheck = HarmonyLib.MethodInvoker.GetHandler(canEnter);
+                exitCheck = HarmonyLib.MethodInvoker.GetHandler(canExit);
                 nativeTransit = transit.CreateDelegate<NativeTransit>();
                 clearStairs = clear.CreateDelegate<Action<Pawn>>();
                 var invokePhysical = HarmonyLib.MethodInvoker.GetHandler(physical);
                 skipPhysical = driverInstance => invokePhysical(driverInstance);
                 harmony.Patch(reach, postfix: Hook(nameof(ExtendReach), Priority.Last));
-                harmony.Patch(start, prefix: Hook(nameof(StartPath), Priority.First));
+                var startHook = Hook(nameof(StartPath), Priority.First);
+                startHook.before = new[] { SkipdoorUnlimited.ForeignOwner };
+                harmony.Patch(start, prefix: startHook);
                 harmony.Patch(arrived, prefix: Hook(nameof(ArriveAtDoor), Priority.First));
                 harmony.Patch(failed, prefix: Hook(nameof(ApproachFailed), Priority.First));
                 harmony.Patch(tick, prefix: Hook(nameof(TickCharge), Priority.First));
@@ -249,7 +362,11 @@ namespace AASB2ExtendedCompatibility
         private static HarmonyMethod Hook(string name, int priority = Priority.Normal) =>
             new HarmonyMethod(typeof(SkiptechAutonomous), name) { priority = priority };
 
-        private static void InvalidateDoors(MapComponent __instance) => index.Remove(__instance);
+        private static void InvalidateDoors(MapComponent __instance)
+        {
+            index.Remove(__instance);
+            workLegQuery?.Invalidate();
+        }
 
         private static void InvalidateWalk(Reachability __instance)
         {
@@ -277,29 +394,46 @@ namespace AASB2ExtendedCompatibility
             return registered;
         }
 
+        private static bool CheckDoor(Map map, ThingComp comp, Building door, Pawn pawn, Danger danger,
+            bool exit, object[] context)
+        {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.DoorAccess);
+            return UsableCell(map, door, pawn, danger) && (exit ? ExitClear(door, pawn) && DoorPermission(comp, context, true)
+                : DoorPermission(comp, context, false));
+        }
+
+        private static bool ProbeDoor(Map map, ThingComp comp, Building door, Pawn pawn, Danger danger,
+            bool exit, ref object[] context)
+        {
+            if (workLegQuery != null)
+                return workLegQuery.Permission(map, comp, pawn, danger, exit);
+            context ??= new[] { access.Invoke(new object[] { pawn, false }) };
+            return CheckDoor(map, comp, door, pawn, danger, exit, context);
+        }
+
         private static bool CanLeaveFloor(Map map, IntVec3 root, int floor, TraverseParms parms, DoorIndex registered)
         {
             var pawn = parms.pawn;
             if (registered.ByFloor.Count < 2 || !NativeAccess(pawn))
                 return false;
             registered.ByFloor.TryGetValue(floor, out var departures);
-            var context = new[] { access.Invoke(new object[] { pawn, false }) };
+            object[] context = null;
             bool previous = planning;
             planning = true;
             try
             {
                 if (departures != null)
                     foreach (var comp in departures)
-                        if (comp.parent is Building door && UsableCell(map, door, pawn, parms.maxDanger) &&
-                            (bool)canEnter.Invoke(comp, context) &&
-                            (root == door.Position || map.reachability.CanReach(root, door, PathEndMode.OnCell, parms)))
+                        if (comp.parent is Building door &&
+                            ProbeDoor(map, comp, door, pawn, parms.maxDanger, false, ref context) &&
+                            (root == door.Position || ReachLeg(map, root, door, PathEndMode.OnCell, parms)))
                             return true;
                 if (mixedRoutes && (!giddyActive || GiddyUpSkipdoors.MountOf(pawn) == null))
                     foreach (var pair in registered.ByFloor)
                         if (pair.Key != floor)
                             foreach (var comp in pair.Value)
-                                if (comp.parent is Building door && UsableCell(map, door, pawn, parms.maxDanger) &&
-                                    (bool)canEnter.Invoke(comp, context) &&
+                                if (comp.parent is Building door &&
+                                    ProbeDoor(map, comp, door, pawn, parms.maxDanger, false, ref context) &&
                                     float.IsFinite(StairLegCost(map, root, door.Position, PathEndMode.OnCell, parms)))
                                     return true;
                 return false;
@@ -310,7 +444,7 @@ namespace AASB2ExtendedCompatibility
         private static bool EligiblePawn(Pawn pawn, Map map) =>
             CompatibilityStatus.FloorSettings?.EnableSkiptech != false && pawn?.Spawned == true &&
             !pawn.Downed && pawn.Map == map && pawn.CurJob?.def != skipJob &&
-            BandCompatibility.IsBanded(map) && !LeadsAnimals(pawn) &&
+            !LeadsAnimals(pawn) &&
             (!giddyActive || GiddyUpSkipdoors.Ready &&
                 (MountedReady && CompatibilityStatus.FloorSettings?.ProtectMountedSkipdoors != false ||
                     GiddyUpSkipdoors.MountOf(pawn, respectSetting: false) == null));
@@ -326,12 +460,14 @@ namespace AASB2ExtendedCompatibility
         private static void ExtendReach(Map ___map, IntVec3 __0, LocalTargetInfo __1, PathEndMode __2,
             TraverseParms __3, ref bool __result)
         {
-            if (__result || planning || !UnityData.IsInMainThread ||
-                __3.mode != TraverseMode.ByPawn || !Eligible(__3.pawn, ___map, __0, __1))
+            if (__result || planning || !UnityData.IsInMainThread || __3.mode != TraverseMode.ByPawn)
+                return;
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.ExtendReach);
+            if (!Eligible(__3.pawn, ___map, __0, __1))
                 return;
             __result = (!giddyActive || GiddyUpSkipdoors.MountOf(__3.pawn) == null) &&
                 DirectlyReachable(___map, __0, __1, __2, __3) ||
-                Plan(___map, __0, __1, __2, __3, null).HasValue;
+                Plan(___map, __0, __1, __2, __3, null, reachOnly: true).HasValue;
         }
 
         private static bool DirectlyReachable(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms)
@@ -346,14 +482,14 @@ namespace AASB2ExtendedCompatibility
                 !topology.ByFloor.TryGetValue(goalBand, out var exits) || !NativeAccess(pawn) || !TryReadJumpCost(out _))
                 return false;
 
-            var context = new[] { access.Invoke(new object[] { pawn, false }) };
+            object[] context = null;
             planning = true;
             try
             {
                 bool foundEntry = false;
                 foreach (var comp in entries)
-                    if (comp.parent is Building entry && UsableCell(map, entry, pawn, parms.maxDanger) &&
-                        (bool)canEnter.Invoke(comp, context) && WalkableLeg(map, start, entry, PathEndMode.OnCell, parms))
+                    if (comp.parent is Building entry &&
+                        ProbeDoor(map, comp, entry, pawn, parms.maxDanger, false, ref context) && WalkableLeg(map, start, entry, PathEndMode.OnCell, parms))
                     {
                         foundEntry = true;
                         break;
@@ -361,8 +497,8 @@ namespace AASB2ExtendedCompatibility
                 if (!foundEntry)
                     return false;
                 foreach (var comp in exits)
-                    if (comp.parent is Building exit && UsableCell(map, exit, pawn, parms.maxDanger) &&
-                        ExitClear(exit, pawn) && (bool)canExit.Invoke(comp, context) &&
+                    if (comp.parent is Building exit &&
+                        ProbeDoor(map, comp, exit, pawn, parms.maxDanger, true, ref context) &&
                         WalkableLeg(map, exit.Position, goal, mode, parms))
                         return true;
                 return false;
@@ -370,8 +506,17 @@ namespace AASB2ExtendedCompatibility
             finally { planning = false; }
         }
 
+        private static bool ReachLeg(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms) =>
+            workLegQuery?.CanReach(map, start, goal, mode, parms) ?? NativeReach(map, start, goal, mode, parms);
+
+        private static bool NativeReach(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms)
+        {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.NativeReach);
+            return map.reachability.CanReach(start, goal, mode, parms);
+        }
+
         private static float LegCost(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms) =>
-            start == goal.Cell && mode == PathEndMode.OnCell || map.reachability.CanReach(start, goal, mode, parms)
+            start == goal.Cell && mode == PathEndMode.OnCell || ReachLeg(map, start, goal, mode, parms)
                 ? ExactWalkCost(map, start, goal, mode, parms) : float.PositiveInfinity;
 
         private static bool WalkableLeg(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms) =>
@@ -382,30 +527,110 @@ namespace AASB2ExtendedCompatibility
             int searchRegionsMax, bool forceAllowGlobalSearch, RegionType traversableRegionTypes, bool lookInHaulSources,
             ref Thing __result)
         {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.FindCrossFloorWork);
             if (__result != null || planning || !UnityData.IsInMainThread || lookInHaulSources ||
                 traverseParams.mode != TraverseMode.ByPawn || traversableRegionTypes != RegionType.Set_Passable ||
                 (searchRegionsMax >= 0 && !forceAllowGlobalSearch) ||
-                !EligiblePawn(traverseParams.pawn, map) || !root.InBounds(map))
+                !BandCompatibility.IsBanded(map) || !EligiblePawn(traverseParams.pawn, map) || !root.InBounds(map))
+                return;
+            var candidates = customGlobalSearchSet ?? (thingReq.IsUndefined ? null : map.listerThings.ThingsMatching(thingReq));
+            if (candidates == null || candidates is ICollection<Thing> { Count: 0 } ||
+                !BandCompatibility.TryLocate(map, root, out _, out int startBand))
+                return;
+            if (customGlobalSearchSet == null && candidates is List<Thing> { Count: 1 } single &&
+                single[0] is Thing only &&
+                !BandCompatibility.IsOnOtherFloor(map, startBand, only.Position))
                 return;
             var component = HostFor(map);
             if (component == null)
                 return;
-            var candidates = customGlobalSearchSet ?? (thingReq.IsUndefined ? null : map.listerThings.ThingsMatching(thingReq));
-            if (candidates == null || candidates is ICollection<Thing> { Count: 0 } ||
-                !BandCompatibility.TryLocate(map, root, out _, out int startBand) ||
-                !CanLeaveFloor(map, root, startBand, traverseParams, DoorsFor(map, component)))
+            var topology = DoorsFor(map, component);
+            if (topology.ByFloor.Count < 2)
                 return;
             var pawn = traverseParams.pawn;
             bool checkCargoAccess = cargoDrone != null && pawn.def == cargoDrone;
-            __result = GenClosest.ClosestThing_Global_Reachable(root, map, candidates, peMode, traverseParams, maxDistance,
-                thing => thing.Spawned && thing.Map == map &&
-                    BandCompatibility.IsOnOtherFloor(map, startBand, thing.Position) &&
-                    (!checkCargoAccess || !thing.IsForbidden(pawn) && !thing.Position.IsForbidden(pawn)) &&
-                    (validator?.Invoke(thing) ?? true), null, false);
+            // One synchronous scan owns its leg memo. Validation may change
+            // reservations or run nested searches, so its work never inherits it.
+            var previous = workLegQuery;
+            // An arbitrary mod-provided iterator can perform work between candidates.
+            var query = candidates is List<Thing> { Count: > 1 } or Thing[] { Length: > 1 }
+                ? WorkLegQuery.Rent(map, pawn) : null;
+            workLegQuery = query;
+            try
+            {
+                if (customGlobalSearchSet != null && !CanLeaveFloor(map, root, startBand, traverseParams, topology))
+                    return;
+                using (NavigationMeasurements.Enter(NavigationMeasurements.Step.NativeSelection))
+                    __result = GenClosest.ClosestThing_Global_Reachable(root, map,
+                        CrossFloorCandidates(candidates, map, root, startBand, traverseParams, topology,
+                            departureChecked: customGlobalSearchSet != null), peMode, traverseParams, maxDistance,
+                        ValidateCandidate, null, false);
+                if (IsTracing(pawn))
+                    Note(pawn, $"Work search: found={__result != null} " + (query == null ? "no scoped cache" :
+                        $"native leg checks={query.Checks} reused={query.Hits}"));
+            }
+            finally
+            {
+                workLegQuery = previous;
+                query?.Return();
+            }
+
+            bool ValidateCandidate(Thing thing)
+            {
+                if (checkCargoAccess && (thing.IsForbidden(pawn) || thing.Position.IsForbidden(pawn)))
+                    return false;
+                if (validator == null)
+                    return true;
+                workLegQuery = null;
+                try
+                {
+                    using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.Validator);
+                    return validator(thing);
+                }
+                finally
+                {
+                    query?.Invalidate();
+                    workLegQuery = query;
+                }
+            }
+        }
+
+        private static IEnumerable<Thing> CrossFloorCandidates(IEnumerable<Thing> candidates, Map map, IntVec3 root,
+            int startBand, TraverseParms parms, DoorIndex topology, bool departureChecked)
+        {
+            using var iterator = candidates.GetEnumerator();
+            while (TryNextCrossFloorCandidate(iterator, map, root, startBand, parms, topology,
+                ref departureChecked, out var thing))
+                yield return thing;
+        }
+
+        private static bool TryNextCrossFloorCandidate(IEnumerator<Thing> iterator, Map map, IntVec3 root,
+            int startBand, TraverseParms parms, DoorIndex topology, ref bool departureChecked, out Thing thing)
+        {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.CandidateIteration);
+            while (true)
+            {
+                using (NavigationMeasurements.Enter(NavigationMeasurements.Step.CandidateSource))
+                {
+                    if (!iterator.MoveNext())
+                    {
+                        thing = null;
+                        return false;
+                    }
+                    thing = iterator.Current;
+                }
+                if (thing?.Spawned == true && thing.Map == map &&
+                    BandCompatibility.IsOnOtherFloor(map, startBand, thing.Position))
+                    break;
+            }
+            if (!departureChecked)
+                departureChecked = CanLeaveFloor(map, root, startBand, parms, topology);
+            return departureChecked;
         }
 
         private static bool StartPath(Pawn ___pawn, ref LocalTargetInfo __0, ref PathEndMode __1)
         {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.StartPath);
             if (planning || ___pawn == null)
                 return true;
             var pawn = ___pawn;
@@ -433,6 +658,12 @@ namespace AASB2ExtendedCompatibility
                 __1 = PathEndMode.OnCell;
                 return true;
             }
+            if (SkipdoorUnlimited.HasPlan(pawn))
+            {
+                trips.Remove(pawn);
+                return true;
+            }
+
             var parms = TraverseParms.For(pawn, pawn.NormalMaxDanger());
             var route = Plan(map, pawn.Position, __0, __1, parms, trip);
             if (!route.HasValue)
@@ -467,6 +698,10 @@ namespace AASB2ExtendedCompatibility
             if (traces.TryGetValue(pawn, out _)) Note(pawn, $"Approach {trip.Approach} for exit {trip.Next.Exit.Position}");
             return true;
         }
+
+        internal static bool OwnsPortalApproach(Pawn pawn) =>
+            pawn != null && (resumingPortalTrip == pawn || trips.TryGetValue(pawn, out var trip) &&
+                trip.Next != null && trip.IsCurrent(pawn));
 
         private static bool KeepApproachLocal(Pawn __0, PathRequest __1, ref PathRequest __2, ref bool __result)
         {
@@ -522,7 +757,7 @@ namespace AASB2ExtendedCompatibility
                 var context = new[] { access.Invoke(new object[] { pawn, false }) };
                 var entry = PortalComp(hop.Entry);
                 var exit = PortalComp(hop.Exit);
-                if (entry != null && exit != null && (bool)canEnter.Invoke(entry, context) && (bool)canExit.Invoke(exit, context))
+                if (entry != null && exit != null && (bool)enterCheck(entry, context) && (bool)exitCheck(exit, context))
                 {
                     if (!trip.Charging)
                     {
@@ -564,7 +799,12 @@ namespace AASB2ExtendedCompatibility
                 Note(pawn, "Door access changed or the approach failed; replanning");
 
             if (trip.IsCurrent(pawn))
-                path.StartPath(trip.Destination, trip.Mode);
+            {
+                var previous = resumingPortalTrip;
+                resumingPortalTrip = pawn;
+                try { path.StartPath(trip.Destination, trip.Mode); }
+                finally { resumingPortalTrip = previous; }
+            }
             else
                 trips.Remove(pawn);
             return false;
@@ -634,16 +874,23 @@ namespace AASB2ExtendedCompatibility
 
         private static float NativeCost(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms)
         {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.NativeCost);
             bool alreadyPlanning = planning;
             planning = true;
             try
             {
-                if (!map.reachability.CanReach(start, goal, mode, parms))
+                if (!ReachLeg(map, start, goal, mode, parms))
+                {
+                    NavigationMeasurements.Record(NavigationMeasurements.Event.StairCostReachRejected);
                     return float.PositiveInfinity;
+                }
                 var memo = MemoFor(map, parms.pawn);
                 var key = new WalkKey(start, goal.Cell, goal.Thing, mode, parms, Stairs: true);
                 if (memo.Costs.TryGetValue(key, out float cached))
+                {
+                    NavigationMeasurements.Record(NavigationMeasurements.Event.StairCostMemoHit);
                     return cached;
+                }
                 float cost = EstimateStairChain(map, start, goal, mode, parms);
                 if (memo.Costs.Count < 512)
                     memo.Costs.Add(key, cost);
@@ -662,11 +909,12 @@ namespace AASB2ExtendedCompatibility
         {
             // Use the stair chain selected by AASB2, not the packed-map distance.
             float cost = 0;
-            var visited = new HashSet<IntVec3>();
+            HashSet<IntVec3> visited = null;
             var original = start;
+            int hops = 0;
             while (!BandCompatibility.SameFloor(map, start, goal.Cell))
             {
-                if (!visited.Add(start) || !nativeTransit(map, start, goal.Cell, parms.pawn, out var entry, out var exit, goal) ||
+                if ((hops++ != 0 && !(visited ??= new HashSet<IntVec3> { original }).Add(start)) || !SelectNativeStairs(map, start, goal, parms.pawn, out var entry, out var exit) ||
                     entry == null || exit == null)
                     return 0;
                 if (!BandCompatibility.SameFloor(map, start, entry.Position))
@@ -680,6 +928,13 @@ namespace AASB2ExtendedCompatibility
             }
             float last = ExactWalkCost(map, start, goal, mode, parms);
             return start == original || !float.IsFinite(last) ? 0f : cost + last;
+        }
+
+        private static bool SelectNativeStairs(Map map, IntVec3 start, LocalTargetInfo goal, Pawn pawn,
+            out Building_Door entry, out Building_Door exit)
+        {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.NativeStairs);
+            return nativeTransit(map, start, goal.Cell, pawn, out entry, out exit, goal);
         }
 
         private static WalkMemo MemoFor(Map map, Pawn pawn)
@@ -703,16 +958,26 @@ namespace AASB2ExtendedCompatibility
             var memo = MemoFor(map, parms.pawn);
             var key = new WalkKey(start, goal.Cell, goal.Thing, mode, parms);
             if (memo.Costs.TryGetValue(key, out float recorded))
+            {
+                NavigationMeasurements.Record(NavigationMeasurements.Event.WalkCostMemoHit);
                 return recorded;
-            using var path = map.pathFinder.FindPathNow(start, goal, parms, null, mode, null);
+            }
+            using var path = FindNativePath(map, start, goal, mode, parms);
             float cost = path?.Found == true ? path.TotalCost : float.PositiveInfinity;
             if (memo.Costs.Count < 512)
                 memo.Costs.Add(key, cost);
             return cost;
         }
 
-        private static Route? Plan(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms, Trip attempted)
+        private static PawnPath FindNativePath(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms)
         {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.NativePathfinder);
+            return map.pathFinder.FindPathNow(start, goal, parms, null, mode, null);
+        }
+
+        private static Route? Plan(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode, TraverseParms parms, Trip attempted, bool reachOnly = false)
+        {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.Plan);
             var pawn = parms.pawn;
             var component = HostFor(map);
             if (component == null)
@@ -723,41 +988,68 @@ namespace AASB2ExtendedCompatibility
                 (!mixedRoutes && !topology.ByFloor.ContainsKey(startBand)) ||
                 !BandCompatibility.TryLocate(map, goal.Cell, out _, out int goalBand) ||
                 manager.GetValue(component) is not object native ||
-                !(bool)checkNativeAccess(native, pawn) ||
+                !CheckNativeAccess(native, pawn) ||
                 !TryReadJumpCost(out float jump))
                 return null;
 
-            var context = new[] { access.Invoke(new object[] { pawn, false }) };
             bool trace = traces.TryGetValue(pawn, out _);
             var mount = giddyActive ? GiddyUpSkipdoors.MountOf(pawn) : null;
             if (mount != null && (!mount.Spawned || mount.Map != map || mount.Downed ||
                 !GiddyUpSkipdoors.IsFollowing(pawn, mount) || !NativeAccess(mount)))
                 return null;
+            var query = mount == null ? workLegQuery : null;
+            var context = query == null ? new[] { access.Invoke(new object[] { pawn, false }) } : null;
             var mountAccess = mount == null ? null : new[] { access.Invoke(new object[] { mount, false }) };
-            var candidates = routeDoors ??= new List<Door>(topology.Doors.Length);
+            bool alreadyPlanning = planning;
+            var candidates = alreadyPlanning ? new List<Door>(topology.Doors.Length) :
+                routeDoors ??= new List<Door>(topology.Doors.Length);
             planning = true;
             try
             {
+                int firstEntryBand = -1, firstExitBand = -1, entries = 0, exits = 0;
+                bool multipleEntryBands = false, multipleExitBands = false;
                 foreach (var comp in topology.Doors)
                 {
-                    if (comp.parent is not Building door || !UsableCell(map, door, pawn, parms.maxDanger) ||
+                    using var accessTiming = NavigationMeasurements.Enter(NavigationMeasurements.Step.DoorAccess);
+                    if (comp.parent is not Building door || (query == null && !UsableCell(map, door, pawn, parms.maxDanger)) ||
                         !BandCompatibility.TryLocate(map, door.Position, out _, out int band))
                     {
                         if (trace) Note(pawn, $"Ignored door {comp.parent.Position}: unavailable, forbidden, reserved, dangerous or outside a floor");
                         continue;
                     }
-                    bool entry = (bool)canEnter.Invoke(comp, context);
-                    bool exit = (bool)canExit.Invoke(comp, context) && ExitClear(door, pawn);
+                    bool entry = query?.Permission(map, comp, pawn, parms.maxDanger, false) ??
+                        DoorPermission(comp, context, false);
+                    bool exit = query?.Permission(map, comp, pawn, parms.maxDanger, true) ??
+                        (DoorPermission(comp, context, true) && ExitClear(door, pawn));
                     if (mount != null)
                     {
                         entry &= band == startBand && Authorize(door, mount, canEnter, mountAccess);
                         exit &= band == goalBand && Authorize(door, mount, canExit, mountAccess);
                     }
                     if (trace) Note(pawn, $"Considered {door.Position}; entry allowed={entry}, exit allowed and clear={exit}");
+                    if (entry)
+                    {
+                        entries++;
+                        if (firstEntryBand < 0)
+                            firstEntryBand = band;
+                        else
+                            multipleEntryBands |= band != firstEntryBand;
+                    }
+                    if (exit)
+                    {
+                        exits++;
+                        if (firstExitBand < 0)
+                            firstExitBand = band;
+                        else
+                            multipleExitBands |= band != firstExitBand;
+                    }
                     if (entry || exit)
                         candidates.Add(new Door(door, band, entry, exit));
                 }
-                if (candidates.Count < 2)
+                // A route must include a jump between two floors. Avoid pathfinding
+                // when permissions and occupancy leave no such entry/exit pair.
+                if (firstEntryBand < 0 || firstExitBand < 0 ||
+                    firstEntryBand == firstExitBand && !multipleEntryBands && !multipleExitBands)
                     return null;
                 // If every boarding door is on this floor and every exit is off
                 // it, a second portal hop is impossible. All pairs have the same jump
@@ -770,7 +1062,8 @@ namespace AASB2ExtendedCompatibility
                         break;
                     }
                 if (oneDepartureFloor)
-                    return BestSingleHop(map, start, goal, mode, parms, goalBand, candidates, jump);
+                    return BestSingleHop(map, start, goal, mode, parms, goalBand, candidates, jump, entries <= exits,
+                        reachOnly: reachOnly && !trace);
                 bool mixed = mixedRoutes && mount == null;
                 var route = SkipRouteSearch.Find(candidates.Count, i => candidates[i].Band,
                     i => candidates[i].Enter, i => candidates[i].Exit,
@@ -792,54 +1085,66 @@ namespace AASB2ExtendedCompatibility
                             float stairCost = NativeCost(map, cell, goal, mode, parms);
                             return stairCost > 0 ? stairCost : float.PositiveInfinity;
                         }
-                        return map.reachability.CanReach(cell, goal, mode, parms)
+                        return ReachLeg(map, cell, goal, mode, parms)
                             ? ExactWalkCost(map, cell, goal, mode, parms) : float.PositiveInfinity;
                     },
-                    (from, to) => attempted?.Tried.Contains((candidates[from].Building, candidates[to].Building)) != true,
-                    jump, allowStairs: mixed);
-                if (route is not SkipRouteSearch.Route selected || selected.Steps.Count == 0)
+                    attempted is { Tried.Count: > 0 }
+                        ? (from, to) => !attempted.Tried.Contains((candidates[from].Building, candidates[to].Building))
+                        : null,
+                    jump, allowStairs: mixed, captureSteps: trace,
+                    reachGoalBand: reachOnly && !trace ? goalBand : null);
+                if (route is not SkipRouteSearch.Route selected)
                     return null;
                 if (trace)
                     foreach (var step in selected.Steps)
                         Note(pawn, $"Candidate {candidates[step.Entry].Building.Position} → {candidates[step.Exit].Building.Position}");
-                var first = selected.Steps[0];
+                var first = selected.First;
                 return new Route(new Hop(candidates[first.Entry].Building, candidates[first.Exit].Building), selected.Cost);
             }
             finally
             {
                 candidates.Clear();
-                planning = false;
+                planning = alreadyPlanning;
             }
         }
 
         private static Route? BestSingleHop(Map map, IntVec3 start, LocalTargetInfo goal, PathEndMode mode,
-            TraverseParms parms, int goalBand, List<Door> candidates, float jump)
+            TraverseParms parms, int goalBand, List<Door> candidates, float jump, bool enterFirst, bool reachOnly)
         {
-            Building first = null, last = null;
-            float approach = float.PositiveInfinity, finish = float.PositiveInfinity;
-            foreach (var door in candidates)
+            // With a single hop the endpoints are independent. If the smaller
+            // side can't be reached, no path from the other side can rescue it.
+            var firstSide = BestEndpoint(enterFirst);
+            if (firstSide.Door == null)
+                return null;
+            var secondSide = BestEndpoint(!enterFirst);
+            if (secondSide.Door == null)
+                return null;
+            var entry = enterFirst ? firstSide : secondSide;
+            var exit = enterFirst ? secondSide : firstSide;
+            return new Route(new Hop(entry.Door, exit.Door), entry.Cost + jump + exit.Cost);
+
+            (Building Door, float Cost) BestEndpoint(bool enter)
             {
-                if (door.Enter)
+                Building best = null;
+                float bestCost = float.PositiveInfinity;
+                foreach (var door in candidates)
                 {
-                    float cost = LegCost(map, start, door.Building, PathEndMode.OnCell, parms);
-                    if (cost < approach)
+                    if (enter ? !door.Enter : !door.Exit)
+                        continue;
+                    bool local = enter || door.Band == goalBand;
+                    float cost = enter ? LegCost(map, start, door.Building, PathEndMode.OnCell, parms) :
+                        local ? LegCost(map, door.Building.Position, goal, mode, parms) :
+                            NativeCost(map, door.Building.Position, goal, mode, parms);
+                    if (cost < bestCost && (local || cost > 0f))
                     {
-                        approach = cost;
-                        first = door.Building;
+                        if (reachOnly)
+                            return (door.Building, cost);
+                        best = door.Building;
+                        bestCost = cost;
                     }
                 }
-                if (!door.Exit)
-                    continue;
-                float suffix = door.Band == goalBand
-                    ? LegCost(map, door.Building.Position, goal, mode, parms)
-                    : NativeCost(map, door.Building.Position, goal, mode, parms);
-                if (suffix < finish && (door.Band == goalBand || suffix > 0))
-                {
-                    finish = suffix;
-                    last = door.Building;
-                }
+                return (best, bestCost);
             }
-            return first == null || last == null ? null : new Route(new Hop(first, last), approach + jump + finish);
         }
 
         private static DoorIndex BuildIndex(Map map, MapComponent component)
@@ -899,14 +1204,28 @@ namespace AASB2ExtendedCompatibility
             return Authorize(entry, mount, canEnter, context) && Authorize(exit, mount, canExit, context);
         }
 
+        private static bool CheckNativeAccess(object manager, Pawn pawn)
+        {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.NativePermission);
+            return (bool)checkNativeAccess(manager, pawn);
+        }
+
+        private static bool DoorPermission(ThingComp comp, object[] context, bool exit)
+        {
+            using var timing = NavigationMeasurements.Enter(NavigationMeasurements.Step.NativePermission);
+            return (bool)(exit ? exitCheck : enterCheck)(comp, context);
+        }
+
         private static bool NativeAccess(Pawn pawn)
         {
             var component = HostFor(pawn.Map);
             return component != null && manager.GetValue(component) is object native &&
-                (bool)checkNativeAccess(native, pawn);
+                CheckNativeAccess(native, pawn);
         }
 
-        private static void Note(Pawn pawn, string line)
+        internal static bool IsTracing(Pawn pawn) => pawn != null && traces.TryGetValue(pawn, out _);
+
+        internal static void Note(Pawn pawn, string line)
         {
             if (!traces.TryGetValue(pawn, out var trace))
                 return;
@@ -916,7 +1235,7 @@ namespace AASB2ExtendedCompatibility
 
         internal static void ToggleNavigationTrace(Pawn pawn)
         {
-            if (!Ready || pawn?.Spawned != true)
+            if (pawn?.Spawned != true)
                 return;
             if (!traces.TryGetValue(pawn, out var trace))
             {
@@ -926,7 +1245,7 @@ namespace AASB2ExtendedCompatibility
             }
             traces.Remove(pawn);
             var job = pawn.CurJob;
-            var target = trips.TryGetValue(pawn, out var trip) ? trip.Destination : pawn.pather.Destination;
+            var target = trips != null && trips.TryGetValue(pawn, out var trip) ? trip.Destination : pawn.pather.Destination;
             var output = new StringBuilder("Skiptech navigation")
                 .AppendLine().Append("Pawn: ").Append(pawn.def.defName).Append(" / ").Append(pawn.kindDef?.defName)
                 .AppendLine().Append("Job: ").Append(job?.def.defName).Append(" driver=").Append(pawn.jobs.curDriver?.GetType().FullName)

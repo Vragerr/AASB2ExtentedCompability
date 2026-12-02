@@ -18,6 +18,7 @@ namespace AASB2ExtendedCompatibility
         public bool EnableSkiptech = true;
         public bool EnableGlassLight = true;
         public bool EnableVentExchange = true;
+        public int VentUpdateInterval = VerticalVentExchange.DefaultInterval;
         public bool ProtectColumnPipes = true;
         public bool ProtectMountedSkipdoors = true;
         public bool GuardMissingSilhouettes = true;
@@ -40,6 +41,9 @@ namespace AASB2ExtendedCompatibility
             Scribe_Values.Look(ref EnableSkiptech, "enableSkiptech", true);
             Scribe_Values.Look(ref EnableGlassLight, "enableGlassLight", true);
             Scribe_Values.Look(ref EnableVentExchange, "enableVentExchange", true);
+            Scribe_Values.Look(ref VentUpdateInterval, "ventUpdateInterval", VerticalVentExchange.DefaultInterval);
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+                VentUpdateInterval = VerticalVentExchange.NormalizeInterval(VentUpdateInterval);
             Scribe_Values.Look(ref ProtectMountedSkipdoors, "protectMountedSkipdoors", true);
             Scribe_Values.Look(ref GuardMissingSilhouettes, "guardMissingSilhouettes", true);
             Scribe_Values.Look(ref ProtectColumnPipes, "protectColumnPipes", true);
@@ -47,20 +51,6 @@ namespace AASB2ExtendedCompatibility
             Scribe_Values.Look(ref MaxAnimaTrees, "maxAnimaTrees", 1);
             Scribe_Values.Look(ref AnimaSurfaceOnly, "animaSurfaceOnly", false);
             MaxAnimaTrees = UnityEngine.Mathf.Clamp(MaxAnimaTrees, 1, 50);
-        }
-    }
-
-    public sealed class PlaceWorker_ExperimentalGlassFloor : PlaceWorker
-    {
-        public override AcceptanceReport AllowsPlacing(BuildableDef checkingDef, IntVec3 loc, Rot4 rot, Map map,
-            Thing thingToIgnore = null, Thing thing = null)
-        {
-            if (CompatibilityStatus.FloorSettings?.EnablePlacement != true)
-                return new AcceptanceReport("AASBExt.Floor.Disabled".Translate());
-            if (map == null || !loc.InBounds(map) ||
-                map.terrainGrid.TerrainAt(loc)?.defName != "AB_RoofSurface")
-                return new AcceptanceReport("AASBExt.Floor.RequiresRoof".Translate());
-            return true;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 
 namespace AASB2ExtendedCompatibility
@@ -6,21 +7,105 @@ namespace AASB2ExtendedCompatibility
     internal static class SkipRouteSearch
     {
         internal readonly record struct Edge(int Entry, int Exit);
-        internal readonly record struct Route(IReadOnlyList<Edge> Steps, float Cost);
+        internal readonly record struct Route(Edge First, float Cost, IReadOnlyList<Edge> Steps);
 
         internal static Route? Find(int count, Func<int, int> band, Func<int, bool> canEnter,
-            Func<int, bool> canExit, Func<int, int, float> walk, Func<int, float> finish, Func<int, int, bool> canJump, float jumpCost, bool allowStairs = false)
+            Func<int, bool> canExit, Func<int, int, float> walk, Func<int, float> finish, Func<int, int, bool> canJump, float jumpCost, bool allowStairs = false, bool captureSteps = true, int? reachGoalBand = null)
         {
             if (count < 2 || !float.IsFinite(jumpCost) || jumpCost <= 0)
                 return null;
-            var best = new float[2 * count];
-            var previous = new int[best.Length];
-            Array.Fill(previous, -1);
-            var closed = new bool[best.Length];
-            Array.Fill(best, float.PositiveInfinity);
+            int nodes = checked(2 * count);
+            var best = ArrayPool<float>.Shared.Rent(reachGoalBand.HasValue ? checked(nodes + count) : nodes);
+            var previous = ArrayPool<int>.Shared.Rent(nodes);
+            var closed = ArrayPool<bool>.Shared.Rent(nodes);
+            try
+            {
+                return FindCore(count, band, canEnter, canExit, walk, finish, canJump, jumpCost, allowStairs,
+                    best, previous, closed, nodes, captureSteps, reachGoalBand);
+            }
+            finally
+            {
+                ArrayPool<float>.Shared.Return(best);
+                ArrayPool<int>.Shared.Return(previous);
+                ArrayPool<bool>.Shared.Return(closed);
+            }
+        }
+
+        private static Route? FindCore(int count, Func<int, int> band, Func<int, bool> canEnter,
+            Func<int, bool> canExit, Func<int, int, float> walk, Func<int, float> finish, Func<int, int, bool> canJump,
+            float jumpCost, bool allowStairs, float[] best, int[] previous, bool[] closed, int nodes, bool captureSteps, int? reachGoalBand)
+        {
+            Array.Fill(previous, -1, 0, nodes);
+            Array.Clear(closed, 0, nodes);
+            Array.Fill(best, float.PositiveInfinity, 0, nodes);
+            if (reachGoalBand.HasValue)
+                Array.Fill(best, float.NaN, nodes, count);
+            int firstExit = -1;
+            bool multipleExitBands = false;
             for (int door = 0; door < count; door++)
-                if (canEnter(door))
-                    best[2 * door + 1] = walk(-1, door);
+                if (canExit(door))
+                {
+                    if (firstExit < 0)
+                        firstExit = door;
+                    else if (band(door) != band(firstExit))
+                    {
+                        multipleExitBands = true;
+                        break;
+                    }
+                }
+            if (firstExit < 0)
+                return null;
+
+            for (int door = 0; door < count; door++)
+            {
+                // A boarding state can only leave by jumping. Discard dead ends
+                // before paying for native walk or stair queries to those doors.
+                int boardingNode = 2 * door + 1;
+                if (!canEnter(door) || !HasExit(door))
+                    closed[boardingNode] = true;
+                else
+                {
+                    float approach = walk(-1, door);
+                    best[boardingNode] = approach;
+                    // CanReach only needs one executable route. Test goal-floor
+                    // exits before paying for the remaining starting legs.
+                    if (reachGoalBand is int goalBand && float.IsFinite(approach + jumpCost) && band(door) != goalBand)
+                        for (int exit = 0; exit < count; exit++)
+                        {
+                            if (band(exit) != goalBand || !canExit(exit) || canJump?.Invoke(door, exit) == false)
+                                continue;
+                            float total = (approach + jumpCost) + FinishCost(exit);
+                            if (float.IsFinite(total))
+                            {
+                                var edge = new Edge(door, exit);
+                                return new Route(edge, total, captureSteps ? new[] { edge } : null);
+                            }
+                        }
+                }
+            }
+
+            float FinishCost(int exit)
+            {
+                if (!reachGoalBand.HasValue)
+                    return finish(exit);
+                ref float recorded = ref best[nodes + exit];
+                if (float.IsNaN(recorded))
+                    recorded = finish(exit);
+                return recorded;
+            }
+
+            bool HasExit(int from)
+            {
+                int sourceBand = band(from);
+                if (!multipleExitBands && band(firstExit) == sourceBand)
+                    return false;
+                if (canJump == null)
+                    return true;
+                for (int to = 0; to < count; to++)
+                    if (sourceBand != band(to) && canExit(to) && canJump(from, to))
+                        return true;
+                return false;
+            }
 
             int last = -1;
             float totalCost = float.PositiveInfinity;
@@ -28,7 +113,7 @@ namespace AASB2ExtendedCompatibility
             {
                 int current = -1;
                 float cost = totalCost;
-                for (int node = 0; node < best.Length; node++)
+                for (int node = 0; node < nodes; node++)
                     if (!closed[node] && best[node] < cost)
                     {
                         current = node;
@@ -42,11 +127,13 @@ namespace AASB2ExtendedCompatibility
                 bool boarding = (current & 1) == 1;
                 if (!boarding)
                 {
-                    float total = cost + finish(from);
+                    float total = cost + FinishCost(from);
                     if (total < totalCost)
                     {
                         last = current;
                         totalCost = total;
+                        if (reachGoalBand.HasValue)
+                            break;
                     }
                 }
 
@@ -60,7 +147,7 @@ namespace AASB2ExtendedCompatibility
                 {
                     bool same = sourceBand == band(to);
                     int next = 2 * to + (boarding ? 0 : 1);
-                    if (closed[next] || minimumNextCost >= best[next] || (boarding ? same || !canExit(to) || !canJump(from, to) : (!same && !allowStairs) || !canEnter(to)))
+                    if (closed[next] || minimumNextCost >= best[next] || (boarding ? same || !canExit(to) || canJump?.Invoke(from, to) == false : (!same && !allowStairs)))
                         continue;
                     float candidate = boarding ? minimumNextCost : cost + walk(from, to);
                     if (candidate >= best[next] || candidate >= totalCost)
@@ -71,12 +158,16 @@ namespace AASB2ExtendedCompatibility
             }
             if (last < 0)
                 return null;
-            var steps = new List<Edge>();
+            List<Edge> steps = captureSteps ? new List<Edge>() : null;
+            Edge first = default;
             for (int node = last; previous[node] >= 0; node = previous[node])
                 if ((node & 1) == 0)
-                    steps.Add(new Edge(previous[node] / 2, node / 2));
-            steps.Reverse();
-            return new Route(steps, totalCost);
+                {
+                    first = new Edge(previous[node] / 2, node / 2);
+                    steps?.Add(first);
+                }
+            steps?.Reverse();
+            return new Route(first, totalCost, steps);
         }
     }
 }

@@ -1,9 +1,12 @@
 using System;
 using System.Text;
+using System.Collections.Generic;
 using HarmonyLib;
 using LudeonTK;
 using RimWorld;
 using Verse;
+using Verse.AI;
+using Verse.AI.Group;
 
 namespace AASB2ExtendedCompatibility
 {
@@ -65,6 +68,86 @@ namespace AASB2ExtendedCompatibility
                 .Append(" (").Append(reason).Append(')');
         }
 
+        internal static void SavePawnExit(Pawn pawn)
+        {
+            var map = pawn.Map;
+            var job = pawn.CurJob;
+            var lord = pawn.GetLord();
+            var target = job?.targetA ?? LocalTargetInfo.Invalid;
+            var output = new StringBuilder("[AASB2 Extended] Selected pawn navigation")
+                .AppendLine().Append("pawn=").Append(pawn.ThingID).Append(" cell=").Append(pawn.Position)
+                .Append(" floor=").Append(BandCompatibility.Level(map, pawn.Position))
+                .Append(" job=").Append(job?.def?.defName).Append(" driver=").Append(pawn.jobs?.curDriver?.GetType().Name)
+                .Append(" lord=").Append(lord?.LordJob?.GetType().Name)
+                .Append(" toil=").Append(lord?.CurLordToil?.GetType().Name)
+                .Append(" carried=").Append(pawn.carryTracker?.CarriedThing?.def?.defName)
+                .AppendLine().Append("target A=").Append(target).Append(" B=").Append(job?.targetB)
+                .Append(" C=").Append(job?.targetC);
+            if (target.IsValid && target.Cell.InBounds(map))
+                output.Append(" floor=").Append(BandCompatibility.Level(map, target.Cell))
+                    .Append(" standable=").Append(target.Cell.Standable(map))
+                    .Append(" onCellReachable=").Append(pawn.CanReach(target, PathEndMode.OnCell, Danger.Deadly))
+                    .Append(" touchReachable=").Append(pawn.CanReach(target, PathEndMode.Touch, Danger.Deadly));
+            var destination = pawn.pather?.Destination ?? LocalTargetInfo.Invalid;
+            output.AppendLine().Append("path destination=").Append(destination)
+                .Append(" moving=").Append(pawn.pather?.Moving);
+            if (pawn.pather?.Moving == true && destination.IsValid && destination.Cell.InBounds(map))
+                AppendNativeTransitions(output, pawn, destination);
+            else if (target.IsValid && target.Cell.InBounds(map))
+                AppendNativeTransitions(output, pawn, target);
+            output.AppendLine().Append("can reach native map edge=")
+                .Append(map.reachability.CanReachMapEdge(pawn.Position, TraverseParms.For(pawn, pawn.NormalMaxDanger())));
+            if (BandCompatibility.TrySurface(map, out var surface))
+                output.AppendLine().Append("logical surface=").Append(surface).Append(" physical size=").Append(map.Size);
+            DiagnosticReports.Write("pawn-exit", output.ToString());
+        }
+
+        private static void AppendNativeTransitions(StringBuilder output, Pawn pawn, LocalTargetInfo goal)
+        {
+            var map = pawn.Map;
+            var cell = pawn.Position;
+            if (BandCompatibility.SameFloor(map, cell, goal.Cell))
+                return;
+            var type = AccessTools.TypeByName("AsAboveSoBelow.ABWormhole");
+            var byRefDoor = typeof(Building_Door).MakeByRefType();
+            var select = type == null ? null : AccessTools.DeclaredMethod(type, "TryGetTransit",
+                new[] { typeof(Map), typeof(IntVec3), typeof(IntVec3), typeof(Pawn), byRefDoor, byRefDoor,
+                    typeof(LocalTargetInfo) });
+            if (select?.ReturnType != typeof(bool) || !select.IsStatic)
+            {
+                output.AppendLine().Append("native transit contract unavailable");
+                return;
+            }
+
+            var visited = new HashSet<IntVec3>();
+            try
+            {
+                while (!BandCompatibility.SameFloor(map, cell, goal.Cell))
+                {
+                    if (!visited.Add(cell))
+                    {
+                        output.AppendLine().Append("native transit cycle at ").Append(cell);
+                        return;
+                    }
+                    object[] args = { map, cell, goal.Cell, pawn, null, null, goal };
+                    if (!(bool)select.Invoke(null, args) || args[4] is not Building_Door entry ||
+                        args[5] is not Building_Door exit || !entry.Spawned || !exit.Spawned)
+                    {
+                        output.AppendLine().Append("no native transit selected from ").Append(cell);
+                        return;
+                    }
+                    output.AppendLine().Append("native transit ").Append(entry.Position)
+                        .Append(" [").Append(entry.def.defName).Append("] -> ").Append(exit.Position)
+                        .Append(" [").Append(exit.def.defName).Append(']');
+                    cell = exit.Position;
+                }
+            }
+            catch (Exception error)
+            {
+                output.AppendLine().Append("native transit query failed: ").Append(error.GetBaseException().Message);
+            }
+        }
+
         [DebugAction("AASB2 Extended", "Inspect logical surface", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         internal static void InspectSurface()
         {
@@ -86,7 +169,25 @@ namespace AASB2ExtendedCompatibility
 
         private static void AppendEdge(StringBuilder output, Map map, string name, int x, int z, int length, int dx, int dz)
         {
-            output.AppendLine().Append(name);
+            int standable = 0, physicalEdge = 0, physicalStandable = 0;
+            for (int step = 0; step < length; step++)
+            {
+                var cell = new IntVec3(x + dx * step, 0, z + dz * step);
+                bool walkable = cell.Standable(map);
+                bool atPhysicalEdge = cell.x == 0 || cell.z == 0 ||
+                    cell.x == map.Size.x - 1 || cell.z == map.Size.z - 1;
+                if (walkable)
+                    standable++;
+                if (atPhysicalEdge)
+                {
+                    physicalEdge++;
+                    if (walkable)
+                        physicalStandable++;
+                }
+            }
+            output.AppendLine().Append(name).Append(" logical standable=").Append(standable).Append('/').Append(length)
+                .Append(" physical-edge overlap=").Append(physicalEdge)
+                .Append(" standable on both=").Append(physicalStandable);
             for (int i = 0; i < 9; i++)
             {
                 int step = i * (length - 1) / 8;

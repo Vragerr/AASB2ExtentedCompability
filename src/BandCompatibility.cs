@@ -175,8 +175,8 @@ namespace AASB2ExtendedCompatibility
             band(map, origin) == band(map, other);
 
         internal static bool IsOnOtherFloor(Map map, int originFloor, IntVec3 other) =>
-            band != null && gutter != null && other.InBounds(map) && !gutter(map, other) &&
-            band(map, other) != originFloor;
+            band != null && gutter != null && other.InBounds(map) &&
+            band(map, other) != originFloor && !gutter(map, other);
 
         private const string GlassDeck = "AASBExt_ExperimentalGlassFloor";
         private const string RoofSurface = "AB_RoofSurface";
@@ -260,6 +260,10 @@ namespace AASB2ExtendedCompatibility
                     TryPatch(harmony, AccessTools.DeclaredMethod(type, nameof(MapDrawLayer.Regenerate), Type.EmptyTypes),
                         postfix: nameof(RefreshProjectedSurface));
             }
+            var snow = AccessTools.DeclaredMethod(typeof(SnowGrid), "CheckVisualOrPathCostChange",
+                new[] { typeof(IntVec3), typeof(float), typeof(float) });
+            if (snow?.ReturnType == typeof(void) && AccessTools.DeclaredField(typeof(SnowGrid), "map")?.FieldType == typeof(Map))
+                TryPatch(harmony, snow, postfix: nameof(RefreshAtFullSnowBoundary));
             var nativeBands = AccessTools.TypeByName("AsAboveSoBelow.ABBands");
             var nativeBandMap = nativeBands?.Assembly.GetType("AsAboveSoBelow.ABBandMap");
             if (nativeBandMap != null)
@@ -272,6 +276,18 @@ namespace AASB2ExtendedCompatibility
             var map = projectedLayerMap(__instance);
             if (GlassVisualMap.MayShowOpenings(map))
                 map.GetComponent<GlassVisualMap>()?.DirtySurfaceProjections(___section);
+        }
+
+        private static void RefreshAtFullSnowBoundary(Map ___map, IntVec3 __0, float __1, float __2)
+        {
+            if ((__1 >= 1f) == (__2 >= 1f) || ___map == null || !__0.InBounds(___map) ||
+                !GlassVisualMap.TryLowerIndex(___map, ___map.cellIndices.CellToIndex(__0), out _, view: true))
+                return;
+            // Small depth changes can cross full coverage without triggering vanilla mesh invalidation.
+            ___map.mapDrawer.MapMeshDirty(__0, MapMeshFlagDefOf.Snow, true, false);
+            var section = ___map.mapDrawer.SectionAt(__0);
+            if (section != null)
+                ___map.GetComponent<GlassVisualMap>()?.DirtySurfaceProjections(section);
         }
 
         private static void GlassBandsRebound(Map __0) => GlassVisualMap.ResetIndex(__0);
@@ -329,6 +345,12 @@ namespace AASB2ExtendedCompatibility
             if (!lower.IsValid)
                 TryAdjacent(map, upper, false, out lower);
             bool hasLower = lower.IsValid && lower.InBounds(map);
+            var projection = map.mapDrawer.SectionAt(upper)?.GetLayer(typeof(SectionLayer_GlassView)) as SectionLayer_GlassView;
+            var offsetAreas = new List<string>();
+            if (hasLower)
+                foreach (var area in map.areaManager.AllAreas)
+                    if (area.GetType().FullName == "FloorOffsetArea.Area_FloorOffset" && area[lower])
+                        offsetAreas.Add(area.Label);
             DiagnosticReports.Write("glass-cell", $"[AASB2 Extended] Glass at {upper} level={Level(map, upper)} " +
                 $"terrain={grid.TerrainAt(upper)?.defName} top={grid.TopTerrainAt(upper)?.defName} " +
                 $"under={grid.UnderTerrainAt(upper)?.defName} base={grid.BaseTerrainAt(upper)?.defName} lower={lower} " +
@@ -337,7 +359,24 @@ namespace AASB2ExtendedCompatibility
                 $"snowUpper={map.snowGrid.GetDepth(upper):0.###} snowLower={(hasLower ? map.snowGrid.GetDepth(lower) : 0f):0.###} " +
                 $"skylight={hasLower && HasSkylight(map, lower)} fog={hasLower && map.fogGrid.IsFogged(lower)} " +
                 $"enabled={visual?.Enabled} layer={VisualReady} allowed={allowed} reason={reason} " +
-                $"lastMesh={visual?.MaterialAt(upper) ?? "-"}");
+                $"lastMesh={visual?.MaterialAt(upper) ?? "-"}\n" +
+                $"upper material={DescribeTerrainMaterial(map, upper)}\n" +
+                (hasLower
+                    ? $"lower top={grid.TopTerrainAt(lower)?.defName} under={grid.UnderTerrainAt(lower)?.defName} " +
+                      $"base={grid.BaseTerrainAt(lower)?.defName} material={DescribeTerrainMaterial(map, lower)}\n" +
+                      $"Floors Scale&Offset areas={string.Join(", ", offsetAreas)} {projection?.DescribeSurfaceProjection(lower)}\n" +
+                      $"native terrain mesh: {SectionLayer_GlassView.DescribeNativeSurface(map, lower)}"
+                    : "lower cell unavailable"));
+        }
+
+        private static string DescribeTerrainMaterial(Map map, IntVec3 cell)
+        {
+            var grid = map.terrainGrid;
+            var terrain = grid.TerrainAt(cell);
+            var material = terrain == null ? null : grid.GetMaterial(terrain, cell.IsPolluted(map), grid.ColorAt(cell));
+            return $"def={terrain?.defName} edge={terrain?.edgeType} precedence={terrain?.renderPrecedence} " +
+                $"material={material?.name} shader={material?.shader?.name} " +
+                $"texture={material?.mainTexture?.name} queue={material?.renderQueue}";
         }
 
         private static void InstallSkylights(Harmony harmony)
@@ -523,14 +562,26 @@ namespace AASB2ExtendedCompatibility
                 entry.indexed = false;
         }
 
-        internal static void UpdateOpening(Map map, IntVec3 upper)
+        internal static bool UpdateOpening(Map map, IntVec3 upper)
         {
             if (map == null || !upper.InBounds(map) || !indexes.TryGetValue(map, out var entry) || !entry.indexed)
-                return;
+                return false;
             int index = map.cellIndices.CellToIndex(upper);
-            entry.openings.Remove(index);
-            if (BandCompatibility.TryAperture(map, upper, out var lower))
-                entry.openings.Set(index, map.cellIndices.CellToIndex(lower));
+            bool hadOpening = entry.openings.TryLower(index, out int previous);
+            if (!BandCompatibility.TryAperture(map, upper, out var lower))
+            {
+                if (hadOpening)
+                    entry.openings.Remove(index);
+                return hadOpening;
+            }
+
+            int next = map.cellIndices.CellToIndex(lower);
+            if (hadOpening && previous == next)
+                return false;
+            if (hadOpening)
+                entry.openings.Remove(index);
+            entry.openings.Set(index, next);
+            return true;
         }
 
         public override void FinalizeInit()
@@ -549,7 +600,14 @@ namespace AASB2ExtendedCompatibility
 
         private void TerrainChanged(IntVec3 cell)
         {
-            UpdateOpening(map, cell);
+            // SetUnderTerrain only raises TerrainChanged. A change to the
+            // structural layer can close or reopen the existing glass deck.
+            if (UpdateOpening(map, cell))
+            {
+                if (Enabled)
+                    map.mapDrawer.MapMeshDirty(cell, MapMeshFlagDefOf.Terrain, true, false);
+                GlassLightTransfer.InvalidateBelow(map, cell, true);
+            }
             BandCompatibility.DirtyAbove(map, cell);
         }
 

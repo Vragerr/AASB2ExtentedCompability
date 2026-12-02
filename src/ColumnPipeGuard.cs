@@ -12,7 +12,8 @@ namespace AASB2ExtendedCompatibility
     internal static class ColumnPipeGuard
     {
         private static Type columnClass;
-        private static MethodInfo networkList, upCell, isCarrier;
+        private static MethodInfo networkList, upCell;
+        private static Func<ThingDef, bool> isCarrier;
         private static FieldInfo template, carrier, networkType, enabled, networkId, columnTypeExtension;
         private static MethodInfo columnType;
         private static readonly Dictionary<ThingDef, List<object>> matches = new();
@@ -33,7 +34,7 @@ namespace AASB2ExtendedCompatibility
                 var network = assembly.GetType("AsAboveSoBelow.ABNetwork", true);
                 networkList = AccessTools.PropertyGetter(registry, "All");
                 upCell = AccessTools.DeclaredMethod(columnClass, "TryUpCell", new[] { typeof(IntVec3).MakeByRefType() });
-                isCarrier = AccessTools.DeclaredMethod(registry, "IsCarrier", new[] { typeof(ThingDef) });
+                var carrierPredicate = AccessTools.DeclaredMethod(registry, "IsCarrier", new[] { typeof(ThingDef) });
                 template = AccessTools.DeclaredField(network, "template");
                 carrier = AccessTools.DeclaredField(network, "carrier");
                 networkType = AccessTools.DeclaredField(network, "type");
@@ -48,7 +49,7 @@ namespace AASB2ExtendedCompatibility
                     new[] { typeof(BuildableDef), typeof(IntVec3), typeof(Rot4), typeof(Map), typeof(bool),
                         typeof(Thing), typeof(Thing), typeof(ThingDef), typeof(bool), typeof(bool), typeof(bool), typeof(Predicate<Thing>) });
                 if (networkList?.IsStatic != true || !typeof(IEnumerable).IsAssignableFrom(networkList.ReturnType) ||
-                    upCell?.ReturnType != typeof(bool) || isCarrier?.ReturnType != typeof(bool) ||
+                    upCell?.ReturnType != typeof(bool) || carrierPredicate?.ReturnType != typeof(bool) || !carrierPredicate.IsStatic ||
                     template?.FieldType != typeof(ThingDef) || carrier?.FieldType != typeof(ThingDef) ||
                     networkType == null || networkId?.FieldType != typeof(string) ||
                     enabled?.FieldType != typeof(List<string>) || columnType?.ReturnType != networkType.FieldType ||
@@ -57,6 +58,16 @@ namespace AASB2ExtendedCompatibility
                     placement?.ReturnType != typeof(AcceptanceReport))
                     throw new InvalidOperationException("Column and placement contracts changed.");
 
+                isCarrier = carrierPredicate.CreateDelegate<Func<ThingDef, bool>>();
+                var canDeconstruct = AccessTools.DeclaredMethod(typeof(Designator_Deconstruct), "CanDesignateThing", new[] { typeof(Thing) });
+                var deconstruct = AccessTools.DeclaredMethod(typeof(Designator_Deconstruct), "DesignateThing", new[] { typeof(Thing) });
+                if (canDeconstruct?.ReturnType == typeof(AcceptanceReport) && deconstruct?.ReturnType == typeof(void))
+                {
+                    harmony.Patch(canDeconstruct, postfix: new HarmonyMethod(typeof(ColumnPipeGuard), nameof(CheckDeconstruction)));
+                    harmony.Patch(deconstruct, prefix: new HarmonyMethod(typeof(ColumnPipeGuard), nameof(BeforeDeconstruction)));
+                }
+                else
+                    IntegrationStatus.NoteFailure("Column carrier deconstruction", "designator", new MissingMethodException("Designator_Deconstruct"));
                 harmony.Patch(placement, postfix: new HarmonyMethod(typeof(ColumnPipeGuard), nameof(CheckPlacement)));
                 harmony.Patch(toggle, prefix: new HarmonyMethod(typeof(ColumnPipeGuard), nameof(BeforeToggle)));
                 harmony.Patch(ensure, prefix: new HarmonyMethod(typeof(ColumnPipeGuard), nameof(BeforeCarrier)));
@@ -75,7 +86,7 @@ namespace AASB2ExtendedCompatibility
 
         private static bool SameNetwork(ThingDef definition, object network)
         {
-            if (definition == null || (bool)isCarrier.Invoke(null, new object[] { definition }))
+            if (definition == null || isCarrier(definition))
                 return false;
             var sample = (ThingDef)template.GetValue(network);
             if (sample == null || carrier.GetValue(network) == null)
@@ -151,7 +162,16 @@ namespace AASB2ExtendedCompatibility
 
         private static void CheckPlacement(BuildableDef __0, IntVec3 __1, Rot4 __2, Map __3, ref AcceptanceReport __result)
         {
-            if (!__result.Accepted || !Enabled || __0 is not ThingDef definition || !BandCompatibility.IsBanded(__3))
+            if (!__result.Accepted || __0 is not ThingDef definition || !BandCompatibility.IsBanded(__3))
+                return;
+            if (MagicStorageRisers.Ready && MagicStorageRisers.IsConduit(definition) &&
+                (MagicStorageReservedAt(__3, __1, __1) ||
+                 BandCompatibility.TryAdjacent(__3, __1, false, out var fromBelow) && MagicStorageReservedAt(__3, fromBelow, __1)))
+            {
+                __result = new AcceptanceReport("AASBExt.ColumnPipe.Reserved".Translate());
+                return;
+            }
+            if (!Enabled)
                 return;
             if (columnClass.IsAssignableFrom(definition.thingClass))
             {
@@ -180,6 +200,25 @@ namespace AASB2ExtendedCompatibility
                 return;
             }
         }
+
+        private static bool MagicStorageReservedAt(Map map, IntVec3 cell, IntVec3 endpoint)
+        {
+            foreach (var thing in cell.GetThingList(map))
+                if (thing is Building column && columnClass.IsInstanceOfType(column) &&
+                    column.GetComp<CompMagicStorageRiser>() != null &&
+                    (column.OccupiedRect().Contains(endpoint) || MagicStorageRisers.Upper(column) == endpoint))
+                    return true;
+            return false;
+        }
+
+        private static void CheckDeconstruction(Thing __0, ref AcceptanceReport __result)
+        {
+            if (__result.Accepted && !BeforeDeconstruction(__0))
+                __result = new AcceptanceReport("AASBExt.ColumnPipe.Reserved".Translate());
+        }
+
+        private static bool BeforeDeconstruction(Thing __0) =>
+            __0 is not Building || !MagicStorageRisers.IsOwnedCarrier(__0.def) && !isCarrier(__0.def);
 
         private static void RejectColumnOverExistingPipe(ThingDef definition, IntVec3 origin, Rot4 rotation,
             Map map, ref AcceptanceReport result)

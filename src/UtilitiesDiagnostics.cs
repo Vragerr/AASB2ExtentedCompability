@@ -57,7 +57,12 @@ namespace AASB2ExtendedCompatibility
             var guest = DefDatabase<ThingDef>.GetNamedSilentFail("BabySleepingSpotGuest");
             report.AppendLine().Append("shortHash: ").Append(DescribeHash(carrier)).Append("; ").Append(DescribeHash(guest));
             if (carrier != null && guest != null)
-                report.Append("; collision=").Append(carrier.shortHash == guest.shortHash);
+            {
+                bool collision = carrier.shortHash == guest.shortHash;
+                report.Append("; collision=").Append(collision);
+                if (collision && carrier.shortHash != 0)
+                    report.Append("; Verse lookup=").Append(DefDatabase<ThingDef>.GetByShortHash(carrier.shortHash)?.defName ?? "-");
+            }
 
             if (map != null && cell.IsValid && cell.InBounds(map))
                 AppendSelectedPair(report, assembly, cell, map);

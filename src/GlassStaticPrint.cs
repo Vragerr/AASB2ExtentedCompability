@@ -25,7 +25,7 @@ namespace AASB2ExtendedCompatibility
 
         internal static void ClipTriangle(LayerSubMesh mesh, Vertex a, Vertex b, Vertex c,
             Dictionary<IntVec3, IntVec3> windows, List<Vertex> input, List<Vertex> output, float altitude,
-            HashSet<IntVec3> coverage = null)
+            System.Action<IntVec3, float> coverage = null)
         {
             int minX = Mathf.FloorToInt(Mathf.Min(a.Position.x, Mathf.Min(b.Position.x, c.Position.x)));
             int minZ = Mathf.FloorToInt(Mathf.Min(a.Position.z, Mathf.Min(b.Position.z, c.Position.z)));
@@ -47,7 +47,18 @@ namespace AASB2ExtendedCompatibility
                     Clip(output, input, z + 1, false, false);
                     if (input.Count < 3)
                         continue;
-                    coverage?.Add(lower);
+                    if (coverage != null && a.Color.a == 255 && b.Color.a == 255 && c.Color.a == 255)
+                    {
+                        var origin = input[0].Position;
+                        float twiceArea = 0f;
+                        for (int i = 1; i + 1 < input.Count; i++)
+                        {
+                            var first = input[i].Position - origin;
+                            var second = input[i + 1].Position - origin;
+                            twiceArea += first.x * second.z - first.z * second.x;
+                        }
+                        coverage(lower, Mathf.Abs(twiceArea) * 0.5f);
+                    }
                     int start = mesh.verts.Count;
                     foreach (var vertex in input)
                     {

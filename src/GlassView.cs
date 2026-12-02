@@ -32,7 +32,8 @@ namespace AASB2ExtendedCompatibility
         private readonly List<LayerSubMesh> orderedMaterials = new();
         private readonly Dictionary<IntVec3, IntVec3> snowMask = new();
         private readonly Dictionary<IntVec3, IntVec3> topSnowMask = new();
-        private readonly HashSet<IntVec3> terrainCoverage = new();
+        private readonly Dictionary<IntVec3, Material> terrainMaterials = new();
+        private readonly Dictionary<IntVec3, float> terrainCoverage = new();
         private bool monitorsTopSnow;
         private readonly HashSet<Thing> printed = new HashSet<Thing>();
         private readonly Dictionary<LayerSubMesh, MeshCounts> previousMeshCounts = new();
@@ -58,6 +59,8 @@ namespace AASB2ExtendedCompatibility
             monitorsTopSnow = false;
             surfaceWindows.Clear();
             topSnowMask.Clear();
+            terrainMaterials.Clear();
+            terrainCoverage.Clear();
             if (visual?.Enabled != true || !BandCompatibility.IsBanded(map))
                 return;
 
@@ -72,6 +75,17 @@ namespace AASB2ExtendedCompatibility
                     continue;
                 }
 
+                float upperSnow = map.snowGrid.GetDepth(upper);
+                if (upperSnow > 0f)
+                    topSnowMask[upper] = upper;
+                // Keep the aperture subscribed even if all its cells are snowed over.
+                monitorsTopSnow = true;
+                if (upperSnow >= 1f)
+                {
+                    visual.Record(upper, null);
+                    continue;
+                }
+
                 var terrain = map.terrainGrid.TerrainAt(lower);
                 var material = map.terrainGrid.GetMaterial(terrain, lower.IsPolluted(map), map.terrainGrid.ColorAt(lower));
                 if (material == null)
@@ -80,6 +94,7 @@ namespace AASB2ExtendedCompatibility
                     continue;
                 }
                 windows[lower] = upper;
+                terrainMaterials[lower] = material;
                 var source = map.mapDrawer.SectionAt(lower);
                 if (source != null)
                 {
@@ -90,8 +105,6 @@ namespace AASB2ExtendedCompatibility
                     }
                     mask[lower] = upper;
                 }
-                if (map.snowGrid.GetDepth(upper) > 0f)
-                    topSnowMask[upper] = upper;
                 visual.Record(upper, terrain.defName + "/" + material.name);
             }
             if (windows.Count != 0)
@@ -105,8 +118,6 @@ namespace AASB2ExtendedCompatibility
                     z1 = System.Math.Max(z1, cell.z);
                 }
                 apertureBounds = new CellRect(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
-                visual.RegisterSurface(section, this);
-                monitorsTopSnow = true;
                 CopySurfaces(map, altitude, terrainAltitude);
                 PrintBelow(map, altitude);
                 RestoreNativeMaterialOrder();
@@ -118,11 +129,49 @@ namespace AASB2ExtendedCompatibility
                     if (material != null)
                         AddCell(GetSubMesh(material), cell, IntVec3.Zero, terrainAltitude + GlassFootprint.GlassTintOffset);
                 }
-                if (topSnowMask.Count != 0)
-                    CopyLayer(section.GetLayer(typeof(SectionLayer_Snow)), topSnowMask,
-                        terrainAltitude + TopSnowOffset - terrainAltitude * GlassFootprint.DepthScale);
+            }
+            if (monitorsTopSnow || topSnowMask.Count != 0)
+            {
+                visual.RegisterSurface(section, this);
+                monitorsTopSnow = true;
+                CopyLayer(section.GetLayer(typeof(SectionLayer_Snow)), topSnowMask,
+                    terrainAltitude + TopSnowOffset - terrainAltitude * GlassFootprint.DepthScale);
             }
             FinalizeMesh(MeshParts.All);
+        }
+
+        internal string DescribeSurfaceProjection(IntVec3 lower) =>
+            $"projected={windows.ContainsKey(lower)} nativeMaterialCoverage={terrainCoverage.GetValueOrDefault(lower):0.###}";
+
+        internal static string DescribeNativeSurface(Map map, IntVec3 cell)
+        {
+            var layer = map.mapDrawer.SectionAt(cell)?.GetLayer(typeof(SectionLayer_Terrain));
+            var output = new System.Text.StringBuilder();
+            if (layer == null || layerMeshes?.GetValue(layer) is not List<LayerSubMesh> meshes)
+                return "native terrain meshes unavailable";
+            foreach (var mesh in meshes)
+            {
+                if (mesh.disabled || mesh.material == null)
+                    continue;
+                int overlaps = 0;
+                for (int i = 0; i + 2 < mesh.tris.Count; i += 3)
+                {
+                    var a = mesh.verts[mesh.tris[i]];
+                    var b = mesh.verts[mesh.tris[i + 1]];
+                    var c = mesh.verts[mesh.tris[i + 2]];
+                    if (Mathf.Max(a.x, Mathf.Max(b.x, c.x)) > cell.x &&
+                        Mathf.Min(a.x, Mathf.Min(b.x, c.x)) < cell.x + 1 &&
+                        Mathf.Max(a.z, Mathf.Max(b.z, c.z)) > cell.z &&
+                        Mathf.Min(a.z, Mathf.Min(b.z, c.z)) < cell.z + 1)
+                        overlaps++;
+                }
+                if (overlaps != 0)
+                    output.Append(mesh.material.name).Append('/').Append(mesh.material.shader?.name)
+                        .Append(" queue=").Append(mesh.material.renderQueue)
+                        .Append(" triangles(bounding boxes)=").Append(overlaps)
+                        .Append(" uv=").Append(mesh.uvs.Count).Append(" colors=").Append(mesh.colors.Count).Append("; ");
+            }
+            return output.Length == 0 ? "no native terrain triangles" : output.ToString();
         }
 
         public override void DrawLayer()
@@ -153,7 +202,6 @@ namespace AASB2ExtendedCompatibility
 
         private void CopySurfaces(Map map, float altitude, float terrainAltitude)
         {
-            terrainCoverage.Clear();
             foreach (var pair in surfaceWindows)
                 foreach (var type in SurfaceLayers)
                 {
@@ -170,23 +218,24 @@ namespace AASB2ExtendedCompatibility
                     }
                     bool ground = type == typeof(SectionLayer_Terrain);
                     CopyLayer(pair.Key.GetLayer(type), mask, ground ? altitude : altitude + SurfaceOverlayOffset,
-                        ground ? terrainCoverage : null);
+                        ground);
                 }
 
             foreach (var opening in windows)
             {
-                if (terrainCoverage.Contains(opening.Key))
-                    continue;
                 var lower = opening.Key;
-                var grid = map.terrainGrid;
-                var material = grid.GetMaterial(grid.TerrainAt(lower), lower.IsPolluted(map), grid.ColorAt(lower));
-                if (material != null)
-                    AddCell(GetSubMesh(material), opening.Value, lower, altitude + terrainAltitude * GlassFootprint.DepthScale);
+                if (terrainCoverage.TryGetValue(lower, out float area) && area >= 0.999f)
+                    continue;
+                // Transition and shadow triangles do not supply a solid base.
+                // Keep the copied native mesh above the backing material.
+                if (terrainMaterials.TryGetValue(lower, out var material))
+                    AddCell(GetSubMesh(material), opening.Value, lower,
+                        altitude + terrainAltitude * GlassFootprint.DepthScale - 0.0003f);
             }
         }
 
         private void CopyLayer(MapDrawLayer layer, Dictionary<IntVec3, IntVec3> mask, float altitude,
-            HashSet<IntVec3> coverage = null)
+            bool trackTerrain = false)
         {
             if (mask.Count == 0 || layer == null || !layer.Visible ||
                 layerMeshes?.GetValue(layer) is not List<LayerSubMesh> sources)
@@ -196,10 +245,19 @@ namespace AASB2ExtendedCompatibility
                 if (source.disabled || source.material == null || source.verts.Count == 0)
                     continue;
                 var target = GetSubMesh(source.material);
-                var tracked = coverage != null && source.material != MatBases.ShadowMask ? coverage : null;
+                System.Action<IntVec3, float> track = trackTerrain && source.material != MatBases.ShadowMask
+                    ? (cell, area) =>
+                    {
+                        if (terrainMaterials.TryGetValue(cell, out var expected) && expected == source.material)
+                        {
+                            terrainCoverage.TryGetValue(cell, out float previous);
+                            terrainCoverage[cell] = previous + area;
+                        }
+                    }
+                    : null;
                 for (int i = 0; i + 2 < source.tris.Count; i += 3)
                     GlassStaticPrint.ClipTriangle(target, Read(source.tris[i]), Read(source.tris[i + 1]),
-                        Read(source.tris[i + 2]), mask, clipA, clipB, altitude, tracked);
+                        Read(source.tris[i + 2]), mask, clipA, clipB, altitude, track);
 
                 GlassStaticPrint.Vertex Read(int index) => new GlassStaticPrint.Vertex(source.verts[index],
                     index < source.uvs.Count ? source.uvs[index] : default,

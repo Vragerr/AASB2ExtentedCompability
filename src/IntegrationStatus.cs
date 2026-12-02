@@ -43,7 +43,22 @@ namespace AASB2ExtendedCompatibility
                 .Append(" observed=").Append(targets.Count).Append('/').Append(required);
             foreach (var method in targets)
                 output.AppendLine().Append("  ").Append(method.DeclaringType?.FullName).Append('.').Append(method)
-                    .Append(" assembly=").Append(method.DeclaringType?.Assembly.GetName().Version);
+                                        .Append(" assembly=").Append(method.DeclaringType?.Assembly.GetName().Version)
+                    .Append(" other patches=").Append(OtherPatches(method, owner));
+        }
+
+        private static string OtherPatches(System.Reflection.MethodBase method, string owner)
+        {
+            var info = Harmony.GetPatchInfo(method);
+            if (info == null)
+                return "-";
+            return string.Join(", ", info.Prefixes.Select(p => (Kind: "prefix", Patch: p))
+                .Concat(info.Postfixes.Select(p => (Kind: "postfix", Patch: p)))
+                .Concat(info.Transpilers.Select(p => (Kind: "transpiler", Patch: p)))
+                .Concat(info.Finalizers.Select(p => (Kind: "finalizer", Patch: p)))
+                .Where(entry => entry.Patch.owner != owner)
+                .Select(entry => entry.Kind + " " + entry.Patch.owner + "/" + entry.Patch.PatchMethod.Name +
+                    " priority=" + entry.Patch.priority));
         }
 
         [DebugAction("AASB2 Extended", "Log integration status")]
@@ -94,6 +109,13 @@ namespace AASB2ExtendedCompatibility
                     CompatibilityStatus.FloorSettings?.AnimaSurfaceOnly == true,
                 targetDef: DefDatabase<ThingDef>.GetNamedSilentFail("Plant_TreeAnima") != null,
                 failed: Failures.Keys.Any(key => key.StartsWith("Anima tree limits")));
+            Append(report, "Skipdoor Menu older-save transporter", owner + ".skipdoor-menu-load", 1,
+                new[] { SkipdoorMenuLoad.Package },
+                failed: Failures.Keys.Any(key => key.StartsWith("Skipdoor Menu older-save transporter")));
+            Append(report, "Skipdoor Unlimited ownership", owner + ".skipdoor-unlimited", 1,
+                new[] { "astryl.asabovesobelow2", SkiptechAutonomous.Package, SkipdoorUnlimited.Package },
+                setting: CompatibilityStatus.FloorSettings?.EnableSkiptech != false,
+                failed: Failures.Keys.Any(key => key.StartsWith("Skipdoor Unlimited")));
             Append(report, "Skiptech autonomous", owner + ".skiptech-autonomous", 11,
                 new[] { "astryl.asabovesobelow2", SkiptechAutonomous.Package },
                 setting: CompatibilityStatus.FloorSettings?.EnableSkiptech != false,
@@ -108,7 +130,23 @@ namespace AASB2ExtendedCompatibility
                 setting: CompatibilityStatus.FloorSettings?.EnableDbhRiserRecovery != false);
             Append(report, "Dubs heating risers", owner + ".dch-riser", 2,
                 new[] { "astryl.asabovesobelow2", DchRiser.Package }, setting: CompatibilityStatus.DchAtStartup);
-            Append(report, "Column pipe protection", owner + ".column-pipes", 3, new[] { "astryl.asabovesobelow2" },
+            Append(report, "Native transit legs", NativeTransitLegs.Owner, 1, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.Keys.Any(key => key.StartsWith("Native transit legs")));
+            Append(report, "Native touch perimeter", NativeTouchPerimeter.Owner, 2, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.Keys.Any(key => key.StartsWith("Native touch perimeter")));
+            Append(report, "Surface visitor exits", SurfaceTravel.ExitOwner, 4, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.Keys.Any(key => key.StartsWith(SurfaceTravel.ExitOwner)));
+            Append(report, "Surface pawn entry", SurfaceTravel.PawnEntryOwner, 1, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.Keys.Any(key => key.StartsWith(SurfaceTravel.PawnEntryOwner)));
+            Append(report, "Surface animal entry", SurfaceTravel.EntryOwner, 1, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.Keys.Any(key => key.StartsWith(SurfaceTravel.EntryOwner)));
+            Append(report, "Monolyn distributors", MonolynColumns.Owner, 7,
+                new[] { "astryl.asabovesobelow2", MonolynColumns.Package },
+                failed: Failures.Keys.Any(key => key.StartsWith("Monolyn distributors")));
+            Append(report, "Magic Storage risers", MagicStorageRisers.Owner, 6,
+                new[] { "astryl.asabovesobelow2", MagicStorageRisers.Package },
+                failed: Failures.Keys.Any(key => key.StartsWith("Magic Storage risers")));
+            Append(report, "Column pipe protection", owner + ".column-pipes", 5, new[] { "astryl.asabovesobelow2" },
                 setting: CompatibilityStatus.FloorSettings?.ProtectColumnPipes != false);
             report.AppendLine().Append("Runtime Compatibility Fixes");
             Append(report, "Missing pawn silhouette", owner + ".silhouettes", 1, new[] { "astryl.asabovesobelow2" },

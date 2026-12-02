@@ -9,6 +9,7 @@ namespace AASB2ExtendedCompatibility
     public sealed class CompatibilityStatus : Mod
     {
         public const string HarmonyId = "local.aasb2extendedcompatibility";
+        private readonly string version;
         private Vector2 scroll;
         private int tab;
         private string[] tabs;
@@ -19,6 +20,7 @@ namespace AASB2ExtendedCompatibility
 
         public CompatibilityStatus(ModContentPack content) : base(content)
         {
+            version = content.ModMetaData.ModVersion;
             FloorSettings = GetSettings<FloorPrototypeSettings>();
             HorizonAtStartup = ModsConfig.IsActive(HorizonCompatibility.Package) &&
                 FloorSettings.EnableDevelopmentHorizon;
@@ -29,6 +31,8 @@ namespace AASB2ExtendedCompatibility
 
         public override void DoSettingsWindowContents(Rect area)
         {
+            Widgets.Label(new Rect(area.x, area.y, area.width, 26f), "AASB2 Extended " + version);
+            area.yMin += 30f;
             tabs ??= new[]
             {
                 "World", "Graphics", "Engineering",
@@ -62,7 +66,7 @@ namespace AASB2ExtendedCompatibility
                 return;
 
             string[] statusLines = null;
-            var content = new Rect(0, 0, Mathf.Max(1, area.width - 20), tab == 4 ? 630f : 510f);
+            var content = new Rect(0, 0, Mathf.Max(1, area.width - 20), tab == 4 ? 630f : tab == 2 ? 570f : 510f);
             if (tab == 3)
             {
                 statusLines = GetStatusLines();
@@ -134,6 +138,10 @@ namespace AASB2ExtendedCompatibility
                                 listing.CheckboxLabeled("AASBExt.Factory.Enable".Translate(), ref FloorSettings.EnableFactoryPorts);
                             if (DefDatabase<ThingDef>.GetNamedSilentFail("AASBExt_VerticalVent") != null)
                                 listing.CheckboxLabeled("AASBExt.Settings.VentExchange".Translate(), ref FloorSettings.EnableVentExchange, "AASBExt.Settings.VentExchangeTip".Translate());
+                                int interval = FloorSettings.VentUpdateInterval;
+                                listing.Label("AASBExt.Settings.VentInterval".Translate(interval, (interval / 60f).ToString("0.##")));
+                                FloorSettings.VentUpdateInterval = VerticalVentExchange.NormalizeInterval(
+                                    Mathf.RoundToInt(listing.Slider(interval, VerticalVentExchange.MinInterval, VerticalVentExchange.MaxInterval)));
                             break;
                         case 3:
                             if (Available(listing, "MigCorp - Skiptech", SkiptechAutonomous.Package, SkiptechAutonomous.Ready))
@@ -222,9 +230,19 @@ namespace AASB2ExtendedCompatibility
             if (BandCompatibility.IsBanded(map) && (FloorSettings.EnableVisual || GlassLightTransfer.Enabled) &&
                 listing.ButtonText("AASBExt.Diagnostics.Glass".Translate()))
                 BandCompatibility.SaveGlassReport(map, Find.CameraDriver.CurrentViewRect.CenterCell);
-            if (SkiptechAutonomous.Ready && selected is Pawn haulingPawn &&
+            if (selected is Pawn exitPawn && listing.ButtonText("AASBExt.Diagnostics.PawnExit".Translate()))
+                LocalCompatibilityDiagnostics.SavePawnExit(exitPawn);
+            if ((SkiptechAutonomous.Ready || NativeTransitLegs.RepairTraceReady) && selected is Pawn haulingPawn &&
                 listing.ButtonText("AASBExt.Diagnostics.Hauling".Translate()))
                 SkiptechAutonomous.ToggleNavigationTrace(haulingPawn);
+            if (SkiptechAutonomous.Ready && listing.ButtonText((NavigationMeasurements.Active
+                ? "AASBExt.Diagnostics.NavigationTimingStop" : "AASBExt.Diagnostics.NavigationTimingStart").Translate()))
+            {
+                if (NavigationMeasurements.Active)
+                    DiagnosticReports.Write("skiptech-timings", NavigationMeasurements.Stop(GenTicks.TicksGame, Time.frameCount));
+                else
+                    NavigationMeasurements.Start(GenTicks.TicksGame, Time.frameCount);
+            }
             var returns = map.GetComponent<FactoryPortReturns>();
             if (returns?.GetDirectlyHeldThings()?.Count > 0 && listing.ButtonText("AASBExt.Factory.Release".Translate()))
                 returns.Release();
