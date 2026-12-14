@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<ModMetaData>
+
+  <name>As Above, So Below 2 — Extended Compatibility &amp; Fixes</name>
+
+  <author>Vragerr</author>
+
+  <packageId>vragerr.aasb2extendedcompatibility</packageId>
+
+  <modVersion>0.44.52</modVersion>
+
+  <supportedVersions><li>1.7</li></supportedVersions>
+
+  <description>Optional cross-floor projectile travel, supported psycast integration, glass and open-air rendering, vertical utilities and Factory links, and compatibility fixes for As Above, So Below 2.</description>
+
+  <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
+
+    <li>
+
+      <packageId>astryl.asabovesobelow2</packageId>
+
+      <displayName>As Above, So Below 2</displayName>
+
+      <steamWorkshopUrl>steam://url/CommunityFilePage/3776015553</steamWorkshopUrl>
+
+    </li>
+
+  </modDependencies>
+
+  <loadAfter>
+    <li>oskarpotocki.vanillafactionsexpanded.core</li>
+    <li>vanillaexpanded.vfesecurity</li>
+    <li>dubwise.rimatomics</li>
+    <li>tot.celetech.mkiii</li>
+    <li>ancot.milirarace</li>
+    <li>memegoddess.giddyup</li><li>brrainz.harmony</li><li>astryl.asabovesobelow2</li><li>dubwise.dubsbadhygiene</li><li>dubwise.dubscentralheating</li><li>dubwise.rimefeller</li><li>adaptive.storage.framework</li><li>dubwise.dubsskylights</li><li>rebuild.cotr.doorsandcorners</li><li>ferny.generallymoreresearch</li><li>vragerr.progressionintegration</li><li>vanillaexpanded.vfefactory</li><li>migcorp.skiptech</li><li>mjcg.magicstorage</li><li>asel.monolynrace</li></loadAfter>
+
+  <incompatibleWith><li>local.aasb2extendedcompatibility</li></incompatibleWith>
+
+</ModMetaData>
+
+
+
+
+

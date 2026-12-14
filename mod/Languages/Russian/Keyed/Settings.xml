@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <AASBExt.Tab.Combat>Боевая механика</AASBExt.Tab.Combat>
+  <AASBExt.Tab.Psycasts>Психокасты</AASBExt.Tab.Psycasts>
+  <AASBExt.Group.Movement>Перемещение</AASBExt.Group.Movement>
+  <AASBExt.Group.Rendering>Отрисовка</AASBExt.Group.Rendering>
+  <AASBExt.Tab.World>Мир и генерация</AASBExt.Tab.World>
+  <AASBExt.Tab.Graphics>Графика</AASBExt.Tab.Graphics>
+  <AASBExt.Tab.Engineering>Инженерия</AASBExt.Tab.Engineering>
+  <AASBExt.Tab.Compatibility>Совместимость</AASBExt.Tab.Compatibility>
+  <AASBExt.Tab.Diagnostics>Диагностика</AASBExt.Tab.Diagnostics>
+  <AASBExt.Anima.Enable>Ограничить число древ души</AASBExt.Anima.Enable>
+  <AASBExt.Anima.Maximum>Максимум древ души на карте: {0}</AASBExt.Anima.Maximum>
+  <AASBExt.Anima.SurfaceOnly>Появление древ души только на основном этаже (0)</AASBExt.Anima.SurfaceOnly>
+  <AASBExt.Anima.LimitTip>Ограничивает естественное появление на всех этажах каждой карты. Лимит 1 не гарантирует появление древа. При выключении дополнительного лимита нет. Существующие древа сохраняются.</AASBExt.Anima.LimitTip>
+  <AASBExt.Anima.SurfaceTip>Запрещает естественное появление на верхних и подземных этажах. Работает независимо от количественного ограничения.</AASBExt.Anima.SurfaceTip>
+  <AASBExt.Anima.Unavailable>Для настройки естественного появления древ души нужны Royalty и поддерживаемый контракт генерации.</AASBExt.Anima.Unavailable>
+  <AASBExt.Settings.ReloadMap>Перезагрузите карту, чтобы обновить проецируемую геометрию.</AASBExt.Settings.ReloadMap>
+  <AASBExt.Settings.VisualUnavailable>Контракт проекции стекла недоступен.</AASBExt.Settings.VisualUnavailable>
+  <AASBExt.Settings.LogStatus>Сохранить отчёт о совместимости модов</AASBExt.Settings.LogStatus>
+  <AASBExt.Vent.RequiresConstructedRoof>Требуется свободное построенное перекрытие между соседними надземными этажами.</AASBExt.Vent.RequiresConstructedRoof>
+  <AASBExt.Settings.GameplayLight>Передача игрового света через стекло</AASBExt.Settings.GameplayLight>
+  <AASBExt.Settings.DubsSkylights>Отображение нижнего этажа через Dubs Skylights</AASBExt.Settings.DubsSkylights>
+  <AASBExt.Settings.VentExchange>Теплообмен через вертикальные решётки</AASBExt.Settings.VentExchange>
+  <AASBExt.Settings.Skiptech>Использование дверей Skiptech между этажами</AASBExt.Settings.Skiptech>
+  <AASBExt.Settings.Restart>Вступает в силу после перезапуска игры.</AASBExt.Settings.Restart>
+  <AASBExt.Settings.Disabled>{0}: отключено в настройках.</AASBExt.Settings.Disabled>
+  <AASBExt.Vent.NoPair>Нужны два соседних надземных этажа. Установите решётку на верхнем этаже.</AASBExt.Vent.NoPair>
+  <AASBExt.Vent.BlockedBelow>Освободите клетку непосредственно под решёткой.</AASBExt.Vent.BlockedBelow>
+  <AASBExt.Vent.BlockedAbove>Постройка закрывает отверстие сверху.</AASBExt.Vent.BlockedAbove>
+  <AASBExt.Vent.Disabled>Теплообмен решёток отключён в настройках мода.</AASBExt.Vent.Disabled>
+  <AASBExt.Vent.Closed>Решётка закрыта.</AASBExt.Vent.Closed>
+  <AASBExt.Vent.EncloseAbove>Для теплообмена закройте стены и достройте крышу верхней комнаты.</AASBExt.Vent.EncloseAbove>
+  <AASBExt.Vent.EncloseBelow>Для теплообмена закройте стены и достройте крышу нижней комнаты.</AASBExt.Vent.EncloseBelow>
+  <AASBExt.Diagnostics.Failed>Не удалось записать отчёт. Проверьте доступ к каталогу данных RimWorld.</AASBExt.Diagnostics.Failed>
+  <AASBExt.Diagnostics.Latest>Последний сохранённый отчёт: {0}</AASBExt.Diagnostics.Latest>
+  <AASBExt.Diagnostics.Open>Открыть папку отчётов</AASBExt.Diagnostics.Open>
+  <AASBExt.ColumnPipe.Enable>Защита стояков от дублирующих труб</AASBExt.ColumnPipe.Enable>
+  <AASBExt.ColumnPipe.Tip>Подключайте сети кнопками стояка. Существующие трубы сохраняются. При отключении действуют штатные правила размещения труб.</AASBExt.ColumnPipe.Tip>
+  <AASBExt.ColumnPipe.Reserved>Используйте кнопки вертикального стояка для подключения этой трубы.</AASBExt.ColumnPipe.Reserved>
+  <AASBExt.ColumnPipe.Conflict>Уберите «{0}», чтобы подключить эту сеть в стояке.</AASBExt.ColumnPipe.Conflict>
+  <AASBExt.Settings.SkiptechTip>Добавляет межэтажные маршруты через Skipdoor для перемещения и работы допущенных пешек. Всадники и ведущие животных используют штатные маршруты. Отключение возвращает исходную навигацию.</AASBExt.Settings.SkiptechTip>
+  <AASBExt.Settings.DubsSkylightsTip>Поддерживает просмотр и передачу света через Dubs Skylights. При отключении добавленные эффекты для этих окон пропадут после перезагрузки карты.</AASBExt.Settings.DubsSkylightsTip>
+  <AASBExt.Settings.GameplayLightTip>Свет через стекло учитывается в клетках внизу для роста растений и других игровых проверок. Изображение нижнего этажа управляется отдельной настройкой.</AASBExt.Settings.GameplayLightTip>
+  <AASBExt.Settings.VentExchangeTip>Открытая решётка передаёт тепло между закрытыми комнатами на соседних надземных этажах через построенное перекрытие. Отключение останавливает теплообмен в существующих решётках.</AASBExt.Settings.VentExchangeTip>
+  <AASBExt.Settings.MountedSkipdoors>Межэтажные двери Skiptech для всадников</AASBExt.Settings.MountedSkipdoors>
+  <AASBExt.Settings.MountedSkipdoorsTip>Всадник и ездовое животное Giddy-up могут напрямую перейти между этажами, если правила Skiptech разрешают переход обоим. Отключение возвращает штатные маршруты всадников. Ограничения лестниц сохраняются.</AASBExt.Settings.MountedSkipdoorsTip>
+  <AASBExt.Settings.Silhouettes>Защита от ошибок отсутствующих силуэтов пешек</AASBExt.Settings.Silhouettes>
+  <AASBExt.Settings.SilhouettesTip>Пропускает силуэты, чья графика не загрузилась. После исправления загрузки графики можно отключить защиту и вернуть исходное отображение.</AASBExt.Settings.SilhouettesTip>
+  <AASBExt.Diagnostics.Vents>Сохранить отчёт о вентиляционных решётках</AASBExt.Diagnostics.Vents>
+  <AASBExt.Diagnostics.Giddy>Сохранить отчёт о ездовых животных и дверях Skiptech</AASBExt.Diagnostics.Giddy>
+  <AASBExt.Diagnostics.Geology>Сохранить отчёт о рельефе границ карты</AASBExt.Diagnostics.Geology>
+  <AASBExt.Diagnostics.Skipdoor>Сохранить отчёт о выбранной двери Skiptech</AASBExt.Diagnostics.Skipdoor>
+  <AASBExt.Diagnostics.Column>Сохранить отчёт о трубах и стояках</AASBExt.Diagnostics.Column>
+  <AASBExt.Diagnostics.Conveyor>Сохранить отчёт о выбранном вертикальном конвейере</AASBExt.Diagnostics.Conveyor>
+  <AASBExt.Diagnostics.Glass>Сохранить отчёт о стекле в центре обзора</AASBExt.Diagnostics.Glass>
+  <AASBExt.Settings.DbhRiserRecovery>Восстанавливать водопровод Dubs при загрузке</AASBExt.Settings.DbhRiserRecovery>
+  <AASBExt.Settings.DbhRiserRecoveryTip>Восстанавливает сети Dubs Bad Hygiene, подключённые к вертикальным стоякам, при загрузке карты и изменении труб. Отключение возвращает штатное обновление сетей.</AASBExt.Settings.DbhRiserRecoveryTip>
+  <AASBExt.Settings.DchRisers>Отопление Dubs через вертикальные стояки</AASBExt.Settings.DchRisers>
+  <AASBExt.Settings.DchRisersTip>Соединяет трубы Dubs Central Heating на разных этажах через штатное подключение Heating стояка. После изменения настройки перезапустите игру.</AASBExt.Settings.DchRisersTip>
+  <AASBExt.Settings.RimefellerRisers>Восстанавливать соединения стояков Rimefeller</AASBExt.Settings.RimefellerRisers>
+  <AASBExt.Settings.RimefellerRisersTip>Перестраивает затронутые соединения труб Rimefeller после загрузки и изменения сети. Сохраняет штатную работу нефти и химтоплива.</AASBExt.Settings.RimefellerRisersTip>
+  <AASBExt.Settings.RestartPending>Перезапустите RimWorld, чтобы применить изменение.</AASBExt.Settings.RestartPending>
+  <AASBExt.Settings.MountNeedsSkiptech>Для перехода всадников между этажами нужен активный и совместимый MigCorp - Skiptech.</AASBExt.Settings.MountNeedsSkiptech>
+  <AASBExt.Settings.NativeHeating>Совместимость отопительных стояков Dubs Central Heating уже обеспечивает As Above, So Below 2.</AASBExt.Settings.NativeHeating>
+  <AASBExt.Diagnostics.NeedsMap>Загрузите карту колонии для отчётов о карте, сетях, пешках и Skipdoor. Общий отчёт доступен здесь.</AASBExt.Diagnostics.NeedsMap>
+  <AASBExt.Diagnostics.NeedsSelection>Выберите пешку или размещённый объект на этой карте, чтобы получить отчёт о нём.</AASBExt.Diagnostics.NeedsSelection>
+  <AASBExt.Settings.VentInterval>Интервал обновления межэтажной вентиляции ({0} тиков / {1} с при 60 TPS)</AASBExt.Settings.VentInterval>
+  <AASBExt.Vent.LastActualTransfer>Последний теплообмен: сверху {0}, снизу {1}.</AASBExt.Vent.LastActualTransfer>
+  <AASBExt.Vent.Open>Решётка открыта.</AASBExt.Vent.Open>
+  <AASBExt.Vent.NoTransfer>Теплообмен ещё не зарегистрирован.</AASBExt.Vent.NoTransfer>
+  <AASBExt.Stairs.Roof.Original>Крыша лестницы: штатное поведение AASB2</AASBExt.Stairs.Roof.Original>
+  <AASBExt.Stairs.Roof.Compact>Крыша лестницы: компактная крыша</AASBExt.Stairs.Roof.Compact>
+  <AASBExt.Mountain.Glass>Стеклянный настил над естественной крышей</AASBExt.Mountain.Glass>
+  <AASBExt.Mountain.GlassTip>Позволяет размещать новый стеклянный настил между закрытыми этажами. Существующие настилы и рамы сохраняются.</AASBExt.Mountain.GlassTip>
+  <AASBExt.Mountain.Vent>Вертикальная вентиляция горных этажей</AASBExt.Mountain.Vent>
+  <AASBExt.Mountain.VentTip>Разрешает решётки и теплообмен между закрытыми горными этажами. При отключении существующие решётки сохраняются.</AASBExt.Mountain.VentTip>
+  <AASBExt.Mountain.NoPair>В этой клетке нет соответствующего нижнего этажа.</AASBExt.Mountain.NoPair>
+  <AASBExt.Mountain.UpperRoof>Верхняя клетка должна находиться внутри крытого этажа.</AASBExt.Mountain.UpperRoof>
+  <AASBExt.Mountain.Support>На обоих этажах нужны прочные поверхности, доступные для ходьбы.</AASBExt.Mountain.Support>
+  <AASBExt.Mountain.Blocked>Одну из двух клеток занимает сплошное препятствие.</AASBExt.Mountain.Blocked>
+  <AASBExt.Mountain.GlassDisabled>Размещение стекла над естественной крышей отключено.</AASBExt.Mountain.GlassDisabled>
+  <AASBExt.Mountain.VentDisabled>Вентиляция горных этажей отключена.</AASBExt.Mountain.VentDisabled>
+  <AASBExt.Mountain.Unavailable>Горные перекрытия недоступны: не удалось подтвердить контракт этажей AASB2 или строительства.</AASBExt.Mountain.Unavailable>
+  <AASBExt.Milira.Enable>Разрешить полёт Milira между этажами</AASBExt.Milira.Enable>
+  <AASBExt.Milira.Tip>Действует для штатного полёта Milira через открытый проём. Изменение требует перезапуска. Отключение сохраняет полёты, записанные в процессе.</AASBExt.Milira.Tip>
+  <AASBExt.Milira.Conflict>Полёт Milira недоступен: другой адаптер меняет те же штатные методы.</AASBExt.Milira.Conflict>
+  <AASBExt.Mountain.ArtificialLight>Лампы через стекло между горными этажами</AASBExt.Mountain.ArtificialLight>
+  <AASBExt.Mountain.ArtificialLightTip>Передаёт свет ламп с верхнего этажа. Требует включённой передачи игрового света через стекло. Естественная крыша продолжает блокировать дневной свет.</AASBExt.Mountain.ArtificialLightTip>
+  <AASBExt.Mountain.LightUnavailable>Горное освещение недоступно: не удалось подтвердить контракт штатной сетки RGB.</AASBExt.Mountain.LightUnavailable>
+  <AASBExt.Trace.Action>Трассировка пешки — {0} с</AASBExt.Trace.Action>
+  <AASBExt.Trace.Busy>Трассировка пешки уже идёт.</AASBExt.Trace.Busy>
+  <AASBExt.Trace.Started>Трассировка {0} началась. Длительность без пауз — {1} с.</AASBExt.Trace.Started>
+  <AASBExt.Trace.Saved>Трассировка пешки сохранена в папке диагностики AASB2 Extended.</AASBExt.Trace.Saved>
+  <AASBExt.Trace.Unavailable>Трассировка пешек недоступна: штатный метод не соответствует ожидаемому контракту.</AASBExt.Trace.Unavailable>
+  <AASBExt.Trace.Category>AASB2 Extended — Диагностика</AASBExt.Trace.Category>
+  <AASBExt.VpeDirect.Name>Прямые псикасты VPE</AASBExt.VpeDirect.Name>
+ клеток переиспользуется в рамкахних этажах картах с Geological Landforms проверяет связанные верхние этажи при отказе штатного подбора. Для привязки к поверхности сохних этажах  <AASBExt.VpeGravImpact.Enable>Межэтажный Гравиудар</AASBExt.VpeGravImpact.Enable>
+  <AASBExt.VpeGravImpact.Tip>Сохраняет штатный взрыв и отложенную посадку на выбранном этаже. Для отключения требуется перезапуск.</AASBExt.VpeGravImpact.Tip>
+  <AASBExt.VpeGravImpact.Requires>Требуются дополнение Gravcaster и межэтажные эффекты VPE по площади.</AASBExt.VpeGravImpact.Requires>
+  <AASBExt.VpeCycloneWind.Enable>Межэтажные толчок и притягивание Cyclone</AASBExt.VpeCycloneWind.Enable>
+  <AASBExt.VpeCycloneWind.Tip>Использует проекцию позиции кастера и оставляет перемещаемых пешек на их этаже. Для отключения требуется перезапуск.</AASBExt.VpeCycloneWind.Tip>
+  <AASBExt.VpeCycloneWind.Requires>Требуются дополнение Cyclone и межэтажные эффекты VPE по площади.</AASBExt.VpeCycloneWind.Requires>
+  <AASBExt.VpeArea.Enable>Межэтажные эффекты состояния по площади VPE</AASBExt.VpeArea.Enable>
+  <AASBExt.VpeArea.Tip>Поддерживаемые эффекты по пешкам, временные зоны и области посадки можно направить на другой этаж. Требуется перезапуск.</AASBExt.VpeArea.Tip>
+  <AASBExt.VpeImpact.Enable>Межэтажные удары по клетке VPE</AASBExt.VpeImpact.Enable>
+  <AASBExt.VpeImpact.Tip>Поддерживаемые удары могут поразить другой этаж, если вся область воздействия помещается на нём. Требуется перезапуск.</AASBExt.VpeImpact.Tip>
+  <AASBExt.VpeProjectile.Enable>Межэтажные снаряды VPE</AASBExt.VpeProjectile.Enable>
+  <AASBExt.VpeProjectile.Tip>Поддерживаемые обычные, взрывные и визуально дуговые снаряды летят через открытые проёмы со штатными столкновениями на каждом участке. Требуется перезапуск.</AASBExt.VpeProjectile.Tip>
+  <AASBExt.VpePlacement.Enable>Разрешить межэтажное размещение в пределах этажа</AASBExt.VpePlacement.Enable>
+  <AASBExt.VpePlacement.Tip>Проверенные стационарные поля и фигурные постройки можно разместить, если вся область действия помещается на выбранном этаже. Для отключения требуется перезапуск.</AASBExt.VpePlacement.Tip>
+  <AASBExt.VpeSustainedBeam.Enable>Разрешить продолжительные межэтажные лучи</AASBExt.VpeSustainedBeam.Enable>
+  <AASBExt.VpeSustainedBeam.Tip>Проверенный продолжительный луч проходит через открытый проём со штатными импульсами и состоянием заклинателя. Для отключения требуется перезапуск.</AASBExt.VpeSustainedBeam.Tip>
+  <AASBExt.VpeOverhead.Enable>Разрешить навесные способности на другом этаже</AASBExt.VpeOverhead.Enable>
+  <AASBExt.VpeOverhead.Tip>Проверенная навесная способность запускает снаряд штатно на другом этаже, если там помещается вся область попадания. Для отключения требуется перезапуск.</AASBExt.VpeOverhead.Tip>
+  <AASBExt.VpeBeam.Enable>Разрешить межэтажные лучевые снаряды</AASBExt.VpeBeam.Enable>
+  <AASBExt.VpeBeam.Tip>Мгновенные лучевые снаряды с проверенным попаданием могут проходить через открытый проём. Для отключения требуется перезапуск.</AASBExt.VpeBeam.Tip>
+  <AASBExt.VpeChain.Enable>Межэтажные цепные снаряды VPE</AASBExt.VpeChain.Enable>
+  <AASBExt.VpeChain.Tip>Первый снаряд проходит через открытый проём. Последующие разряды остаются на этаже попадания. Требуется перезапуск.</AASBExt.VpeChain.Tip>
+  <AASBExt.VpePairedArea.Enable>Разрешить межэтажные площадные переносы</AASBExt.VpePairedArea.Enable>
+  <AASBExt.VpePairedArea.Tip>Совместимые способности переносят каждую пешку в случайную допустимую клетку выбранного этажа. Для отключения требуется перезапуск.</AASBExt.VpePairedArea.Tip>
+  <AASBExt.VpeTeleport.Enable>Межэтажная телепортация VPE</AASBExt.VpeTeleport.Enable>
+  <AASBExt.VpeTeleport.Tip>Поддерживаемые прицельные телепорты допускают другой этаж при пригодной посадке. Случайная точка остаётся на этаже переносимой цели. Требуется перезапуск.</AASBExt.VpeTeleport.Tip>
+  <AASBExt.VpeJump.Enable>Межэтажные боевые прыжки VPE</AASBExt.VpeJump.Enable>
+  <AASBExt.VpeJump.Tip>Первый прыжок может завершиться на другом этаже при пригодной посадке. Последующие удары остаются на этаже посадки. Требуется перезапуск.</AASBExt.VpeJump.Tip>
+  <AASBExt.VpePosition.Enable>Межэтажные позиции применения для Better Autocast VPE</AASBExt.VpePosition.Enable>
+  <AASBExt.VpePosition.Tip>Пешка остаётся на месте при поддерживаемом касте на пешку или размещении через открытый проём в пределах дальности применения. Требуется перезапуск.</AASBExt.VpePosition.Tip>
+  <AASBExt.VpePosition.RequiresDirect>Требуется интеграция прямых межэтажных псикастов.</AASBExt.VpePosition.RequiresDirect>
+  <AASBExt.VpeDirect.Enable>Разрешить прямые псикасты VPE между этажами</AASBExt.VpeDirect.Enable>
+  <AASBExt.VpeDirect.Tip>Поддерживает псикасты на одну пешку с прямым эффектом состояния. Для способностей, требующих видимости, нужен открытый проём. Требуется перезапуск.</AASBExt.VpeDirect.Tip>
+  <AASBExt.VpeDirect.Dependencies>Для прямых псикастов VPE нужны Royalty, Vanilla Expanded Framework и Vanilla Psycasts Expanded.</AASBExt.VpeDirect.Dependencies>
+  <AASBExt.VpeDirect.Conflict>Прямые псикасты VPE заблокированы патчем штатной способности. {0}</AASBExt.VpeDirect.Conflict>
+  <AASBExt.VpeDirect.Contract>Не удалось проверить штатный контракт прямых псикастов VPE. {0}</AASBExt.VpeDirect.Contract>
+  <AASBExt.Tab.Maintenance>Обслуживание</AASBExt.Tab.Maintenance>
+  <AASBExt.VefStockTargeting.Enable>Разрешить общее межэтажное наведение VEF</AASBExt.VefStockTargeting.Enable>
+  <AASBExt.VefStockTargeting.Tip>Использует штатные задания и валидаторы VEF для одиночных целей и поддерживаемых ограниченных областей. Для отключения требуется перезапуск.</AASBExt.VefStockTargeting.Tip>
+  <AASBExt.VpeControls.Title>Псикасты и способности</AASBExt.VpeControls.Title>
+  <AASBExt.VpeControls.Initializing>Ожидание проверки контрактов VPE.</AASBExt.VpeControls.Initializing>
+  <AASBExt.VpeControls.EnableAll>Включить доступные интеграции</AASBExt.VpeControls.EnableAll>
+  <AASBExt.VpeControls.DisableAll>Отключить доступные интеграции после перезапуска</AASBExt.VpeControls.DisableAll>
+  <AASBExt.VpeControls.Active>Зарегистрировано</AASBExt.VpeControls.Active>
+  <AASBExt.VpeControls.Off>Выключено</AASBExt.VpeControls.Off>
+  <AASBExt.VpeControls.Blocked>Заблокировано</AASBExt.VpeControls.Blocked>
+  <AASBExt.VpeControls.Pending>Включится при закрытии настроек</AASBExt.VpeControls.Pending>
+  <AASBExt.VpeControls.RestartDisable>Зарегистрировано до перезапуска</AASBExt.VpeControls.RestartDisable>
+  <AASBExt.Removal.Intro>Подготовка отдельного сохранения к удалению мода. Сначала анализ известных объектов Extended и активных зависимостей без изменений.</AASBExt.Removal.Intro>
+  <AASBExt.Removal.Analyze>Проанализировать сохранение перед удалением</AASBExt.Removal.Analyze>
+  <AASBExt.Removal.Cancel>Отменить подготовленный слот</AASBExt.Removal.Cancel>
+  <AASBExt.Removal.Pending>Вручную сохраните игру в новый слот: {0}. Подготовка применяется только к этому имени.</AASBExt.Removal.Pending>
+  <AASBExt.Removal.Analysis>Известные зависимости сохранения</AASBExt.Removal.Analysis>
+  <AASBExt.Removal.Block.Ironman>В этом режиме нельзя сохранить игру в новый слот.</AASBExt.Removal.Block.Ironman>
+  <AASBExt.Removal.Block.Dependency>Активных модов с зависимостью от Extended: {0}</AASBExt.Removal.Block.Dependency>
+  <AASBExt.Removal.Block.Component>Компонентов с данными, требующими обработки: {0}</AASBExt.Removal.Block.Component>
+  <AASBExt.Removal.Block.Terrain>Клеток с настилом Extended или его слоем под текущим покрытием: {0}. Восстановите подходящее покрытие штатными средствами игры.</AASBExt.Removal.Block.Terrain>
+  <AASBExt.Removal.Block.Thing>Объектов, чертежей или каркасов Extended: {0}. Освободите контейнеры и удалите их штатными средствами игры.</AASBExt.Removal.Block.Thing>
+  <AASBExt.Removal.Block.MagicLink>Активных связей Magic Storage от Extended: {0}. Сначала отключите эти связи.</AASBExt.Removal.Block.MagicLink>
+  <AASBExt.Removal.Block.Flight>Активных отслеживаемых снарядов или полётов: {0}. Дождитесь их завершения.</AASBExt.Removal.Block.Flight>
+  <AASBExt.Removal.Block.Job>Текущих заданий Extended или подходов к порталу: {0}. Дождитесь их завершения.</AASBExt.Removal.Block.Job>
+  <AASBExt.Removal.Cargo>Удерживаемых стопок груза: {0}</AASBExt.Removal.Cargo>
+  <AASBExt.Removal.ConfirmCargo>Вернуть удерживаемый груз на безопасные клетки исходного этажа, где это возможно? Остальной груз останется в контейнере восстановления. Это изменит текущую игру.</AASBExt.Removal.ConfirmCargo>
+  <AASBExt.Removal.ConfirmPrepare>Подготовить новый слот {0}? В нём пустые компоненты карты Extended не сохранятся. Вручную сохранитесь под этим новым именем, затем проверьте копию после отключения Extended. Неизвестные сторонние зависимости могут повлиять на удаление.</AASBExt.Removal.ConfirmPrepare>
+  <AASBExt.Removal.Clear>По проверенным зависимостям можно подготовить отдельный слот.</AASBExt.Removal.Clear>
+  <AASBExt.Removal.Recheck>Подготовка остановлена: слот занят или состояние игры изменилось. Запустите анализ заново.</AASBExt.Removal.Recheck>
+  <AASBExt.Removal.Contract>Подготовка сохранения недоступна: {0}</AASBExt.Removal.Contract>
+  <AASBExt.Removal.Written>Подготовленное сохранение записано: {0}. Проверьте копию перед продолжением.</AASBExt.Removal.Written>
+  <AASBExt.Removal.SaveFailed>Не удалось записать подготовленное сохранение: {0}</AASBExt.Removal.SaveFailed>
+  <AASBExt.VpeControls.Owner>Условие совместимости патчей в {0}: {1}</AASBExt.VpeControls.Owner>
+  <AASBExt.VpeControls.Shape>Не выполнено условие в {0}: {1}</AASBExt.VpeControls.Shape>
+  <AASBExt.VpeControls.Detail>Не удалось включить этот механизм: {0}</AASBExt.VpeControls.Detail>
+  <AASBExt.VpeControls.Partial>Часть интеграции заблокирована. {0}</AASBExt.VpeControls.Partial>
+  <AASBExt.VpeContract.MovementDispatch>ожидался один вызов исходного Ability.Cast</AASBExt.VpeContract.MovementDispatch>
+  <AASBExt.VpeContract.AreaExpansion>ожидался экземплярный метод расширения массива целей по ссылке</AASBExt.VpeContract.AreaExpansion>
+  <AASBExt.VpeContract.AreaJobDispatch>ожидался один вызов расширения целей в StartAbilityJob</AASBExt.VpeContract.AreaJobDispatch>
+  <AASBExt.VpeContract.AreaJobDef>VFEA_UseAbility должен использовать JobDriver_CastAbilityOnce</AASBExt.VpeContract.AreaJobDef>
+  <AASBExt.VpeContract.AreaDefShape>ожидались штатные поля VEF для ролей, индекса цели, задания и области</AASBExt.VpeContract.AreaDefShape>
+  <AASBExt.VpeContract.ImpactDispatch>ожидалось штатное переопределение каста для удара по клетке</AASBExt.VpeContract.ImpactDispatch>
+  <AASBExt.VpeContract.ImpactRadius>ожидался метод вычисления радиуса типа float</AASBExt.VpeContract.ImpactRadius>
+  <AASBExt.VpeContract.ImpactRadiusCap>ожидалось штатное поле максимального радиуса</AASBExt.VpeContract.ImpactRadiusCap>
+  <AASBExt.VpeContract.ImpactExplosionSite>ожидались один штатный вызов учёта затрат и один вызов взрыва</AASBExt.VpeContract.ImpactExplosionSite>
+  <AASBExt.VpeContract.ExplosionDef>ожидались штатные поля радиуса, привязки к кастеру и газа</AASBExt.VpeContract.ExplosionDef>
+  <AASBExt.VpeContract.ExplosionScaling>ожидались проверенные множитель радиуса и настройка Psycasts²</AASBExt.VpeContract.ExplosionScaling>
+  <AASBExt.VpeContract.PlacementRelocation>ожидалась штатная максимальная область перемещения предметов</AASBExt.VpeContract.PlacementRelocation>
+  <AASBExt.VpeContract.PlacementDispatch>ожидалось проверенное размещение со штатной формой цели</AASBExt.VpeContract.PlacementDispatch>
+  <AASBExt.VpeContract.BeamDrawer>ожидались штатная отрисовка, длительность и сохранение луча</AASBExt.VpeContract.BeamDrawer>
+  <AASBExt.VpeContract.SustainedBeamDispatch>ожидались штатный запуск продолжительного луча и перечисление клеток для периодического воздействия</AASBExt.VpeContract.SustainedBeamDispatch>
+  <AASBExt.VpeContract.OverheadCast>ожидались штатный запуск на этаже цели и нативное попадание навесного снаряда</AASBExt.VpeContract.OverheadCast>
+  <AASBExt.VpeContract.BeamImpact>ожидалось одно штатное создание луча при попадании</AASBExt.VpeContract.BeamImpact>
+  <AASBExt.VpeContract.PendingVefCast>ожидалось штатное сохранение VEF активной способности и ролей её целей</AASBExt.VpeContract.PendingVefCast>
+  <AASBExt.VpeContract.ProjectileLaunch>ожидалась перегрузка Projectile.Launch с восемью аргументами</AASBExt.VpeContract.ProjectileLaunch>
+  <AASBExt.VpeContract.ProjectileDispatch>ожидались экземплярный метод ShootProjectile и его поле ThingDef</AASBExt.VpeContract.ProjectileDispatch>
+  <AASBExt.VpeContract.ProjectileMiss>ожидалось штатное вычисление точки промаха</AASBExt.VpeContract.ProjectileMiss>
+  <AASBExt.VpeContract.ProjectileEndpointSite>ожидался один вызов попадания в итоговых инструкциях тика</AASBExt.VpeContract.ProjectileEndpointSite>
+  <AASBExt.VpeContract.ProjectileInterceptSite>ожидался один вызов вычисления дальности перехвата в итоговых инструкциях</AASBExt.VpeContract.ProjectileInterceptSite>
+  <AASBExt.VpeContract.PreviewDispatch>ожидались штатные методы отрисовки подсветки и вычисления радиуса</AASBExt.VpeContract.PreviewDispatch>
+  <AASBExt.VpeContract.PreviewRadiusSite>ожидался один вызов получения радиуса при подсветке</AASBExt.VpeContract.PreviewRadiusSite>
+  <AASBExt.Stairs.WeatherMask>Использовать маску помещения на полностью крытых лестницах AASB2</AASBExt.Stairs.WeatherMask>
+  <AASBExt.Stairs.WeatherMaskTip>Действует после перезапуска при построении штатной секции карты. Открытые, частично крытые лестницы и лестницы под прозрачными перекрытиями сохраняют штатную маску.</AASBExt.Stairs.WeatherMaskTip>
+  <AASBExt.Removal.Block.Blueprint>Пустых чертежей построек Extended, доступных для отмены: {0}.</AASBExt.Removal.Block.Blueprint>
+  <AASBExt.Removal.Block.Frame>Пустых каркасов построек Extended, доступных для отмены: {0}.</AASBExt.Removal.Block.Frame>
+  <AASBExt.Removal.ConfirmBlueprints>Отменить указанные чертежи и пустые каркасы ({0}) в загруженной игре?</AASBExt.Removal.ConfirmBlueprints>
+  <AASBExt.VpeContract.ProjectileArcDirection>ожидалось штатное определение ориентации дугового снаряда</AASBExt.VpeContract.ProjectileArcDirection>
+  <AASBExt.VpeContract.ProjectileArcDraw>ожидались штатная отрисовка снаряда и вычисления дуги</AASBExt.VpeContract.ProjectileArcDraw>
+  <AASBExt.VpeContract.ProjectileArcTrail>ожидался штатный тик кровавого следа</AASBExt.VpeContract.ProjectileArcTrail>
+  <AASBExt.VpeContract.ProjectileArcSites>ожидалось по одному вычислению высоты и доли дуги в итоговых инструкциях</AASBExt.VpeContract.ProjectileArcSites>
+  <AASBExt.VpeContract.ProjectileArcSpear>ожидались проверка крыши и унаследованный запуск снаряда</AASBExt.VpeContract.ProjectileArcSpear>
+  <AASBExt.VpeContract.PersistentAreaCast>ожидалась штатная температурная зона с одним вычислением радиуса</AASBExt.VpeContract.PersistentAreaCast>
+  <AASBExt.VpeContract.PersistentAreaRadius>ожидались базовый радиус, ограничение и коэффициенты характеристик</AASBExt.VpeContract.PersistentAreaRadius>
+  <AASBExt.VpeContract.PersistentAreaScalePair>ожидалось совпадающее масштабирование радиуса при наведении и применении</AASBExt.VpeContract.PersistentAreaScalePair>
+  <AASBExt.VpeContract.DirectMentalState>ожидались штатное применение психического состояния к одной цели и поля состояний</AASBExt.VpeContract.DirectMentalState>
+  <AASBExt.VpeContract.PlantAreaCast>ожидались штатные вызовы применения и размещения стационарного объекта</AASBExt.VpeContract.PlantAreaCast>
+  <AASBExt.VpeContract.PlantAreaDef>ожидались штатное определение размещаемого объекта и настройка занятости клетки</AASBExt.VpeContract.PlantAreaDef>
+  <AASBExt.VpeContract.PlantAreaRadius>ожидалось штатное вычисление радиуса области</AASBExt.VpeContract.PlantAreaRadius>
+  <AASBExt.VpeItemTargeting.Enable>Разрешить выбор предметов и тел между этажами</AASBExt.VpeItemTargeting.Enable>
+  <AASBExt.VpeItemTargeting.Tip>Сохраняет штатную трансмутацию предметов и проверку выбора тел через открытые шахты. Для отключения перезапустите игру.</AASBExt.VpeItemTargeting.Tip>
+  <AASBExt.VpeContract.ItemSelector>ожидались штатный ручной селектор предметов и обработчик трансмутации</AASBExt.VpeContract.ItemSelector>
+  <AASBExt.VpeContract.PendingVefCastStart>ожидался штатный вход запуска задания VEF</AASBExt.VpeContract.PendingVefCastStart>
+  <AASBExt.VpeContract.StockRoleShape>ожидались штатная роль VEF, параметры цели и валидаторы</AASBExt.VpeContract.StockRoleShape>
+  <AASBExt.VpeContract.StockContactJob>ожидался штатный контактный драйвер с подходом к достижимой цели</AASBExt.VpeContract.StockContactJob>
+  <AASBExt.VpeContract.OrderedRoleReader>ожидалось чтение ранее выбранных ролей штатным валидатором</AASBExt.VpeContract.OrderedRoleReader>
+  <AASBExt.VpeContract.RoleInteraction>ожидалось штатное определение социального взаимодействия</AASBExt.VpeContract.RoleInteraction>
+  <AASBExt.VpeContract.StockRoleEffect>ожидались штатный эффект и проверка полного набора целей</AASBExt.VpeContract.StockRoleEffect>
+  <AASBExt.VpeSelectedArea.Enable>Ограничить проверенные селекторы областей VPE выбранным этажом</AASBExt.VpeSelectedArea.Enable>
+  <AASBExt.VpeSelectedArea.Tip>Разрешает проверенные штатные эффекты на другом этаже. Предпросмотр и применение используют один этаж. Для отключения требуется перезапуск.</AASBExt.VpeSelectedArea.Tip>
+  <AASBExt.VpeRangeProjection.Enable>Проецировать штатную дальность VEF на видимые этажи</AASBExt.VpeRangeProjection.Enable>
+  <AASBExt.VpeRangeProjection.Tip>Показывает геометрическую дальность на видимых этажах. Штатный селектор проверяет видимость и допустимость цели. Контактные задания сохраняют штатный предпросмотр.</AASBExt.VpeRangeProjection.Tip>
+  <AASBExt.VpeRangeProjection.RequiresStock>Требуется активное штатное межэтажное наведение VEF.</AASBExt.VpeRangeProjection.RequiresStock>
+  <AASBExt.RoyaltyBoundedEffects.Enable>Разрешить проверенные межэтажные псикасты Royalty</AASBExt.RoyaltyBoundedEffects.Enable>
+  <AASBExt.RoyaltyBoundedEffects.Tip>Ограничивает дым, молнии, перенос жара и контактные применения штатными проверками и границами этажа. Требуется перезапуск.</AASBExt.RoyaltyBoundedEffects.Tip>
+  <AASBExt.RoyaltySelectedArea.Enable>Ограничить штатные площадные псикасты Royalty выбранным этажом</AASBExt.RoyaltySelectedArea.Enable>
+  <AASBExt.RoyaltySelectedArea.Tip>Оставляет допустимые цели выбранного этажа для проверенных эффектов на пешек. Для применения требуется перезапуск.</AASBExt.RoyaltySelectedArea.Tip>
+  <AASBExt.VpeContract.SelectedArea>ожидался единый штатный селектор области в предпросмотре и исполнении</AASBExt.VpeContract.SelectedArea>
+  <AASBExt.VpeContract.RangeProjection>ожидались штатное кольцо дальности VEF и механизм видимой клетки AASB2</AASBExt.VpeContract.RangeProjection>
+  <AASBExt.VpeContract.RoyaltySelectedArea>ожидалось использование штатного списка целей Royalty</AASBExt.VpeContract.RoyaltySelectedArea>
+  <AASBExt.VpeContactApproach.Enable>Разрешить штатным контактным способностям VEF подход между этажами</AASBExt.VpeContactApproach.Enable>
+  <AASBExt.VpeContactApproach.Tip>Сохраняет штатное применение и требует прибыть на этаж цели перед кастом. Для отключения перезапустите игру.</AASBExt.VpeContactApproach.Tip>
+  <AASBExt.VefNativeBlink.Enable>Разрешить Controlled Blinking между этажами</AASBExt.VefNativeBlink.Enable>
+  <AASBExt.VefNativeBlink.Tip>Сохраняет исходную дальность и проверяет видимость и пригодность клетки для приземления. Для отключения перезапустите игру.</AASBExt.VefNativeBlink.Tip>
+  <AASBExt.VpeContract.NativeContactApproach>ожидаются штатное контактное задание VEF и две ветки прибытия</AASBExt.VpeContract.NativeContactApproach>
+  <AASBExt.VpeContract.NativePawnWorker>ожидаются проверенный штатный эффект на пешку и его исходное исполнение</AASBExt.VpeContract.NativePawnWorker>
+  <AASBExt.VpeContract.NativeBlink>ожидаются штатные методы приземления и перемещения Controlled Blinking</AASBExt.VpeContract.NativeBlink>
+  <AASBExt.Removal.Block.Grate>Готовые вентиляционные решётки Extended, доступные для демонтажа: {0}.</AASBExt.Removal.Block.Grate>
+  <AASBExt.Removal.ConfirmGrates>Демонтировать указанные вентиляционные решётки ({0}) в загруженной игре по штатным правилам возврата ресурсов?</AASBExt.Removal.ConfirmGrates>
+  <AASBExt.Removal.ConfirmInactiveLinks>Очистить сохранённые настройки указанных неактивных соединений Magic Storage ({0}) в загруженной игре?</AASBExt.Removal.ConfirmInactiveLinks>
+  <AASBExt.Removal.Block.InactiveLink>Сохранённые настройки неактивных соединений Magic Storage, доступные для очистки: {0}.</AASBExt.Removal.Block.InactiveLink>
+  <AASBExt.VpeGrowingFront.Enable>Разрешить растущие снаряды псикастов через открытые шахты</AASBExt.VpeGrowingFront.Enable>
+  <AASBExt.VpeGrowingFront.Tip>Сохраняет штатный урон и затухание через открытые шахты. По обе стороны проёма нужен прямой логический путь. Для отключения перезапустите игру.</AASBExt.VpeGrowingFront.Tip>
+  <AASBExt.VpeContract.GrowingFront>ожидаются штатные контракты растущей маски, столкновения, остановки и отрисовки</AASBExt.VpeContract.GrowingFront>
+  <AASBExt.VpeContract.NativeOrbitalArea>ожидаются штатный орбитальный луч, ограниченный выбор очагов и сохранение удара</AASBExt.VpeContract.NativeOrbitalArea>
+  <AASBExt.VpeContract.PawnBlast>ожидаются штатный взрыв на пешке, ограниченная область и исходный расход жара</AASBExt.VpeContract.PawnBlast>
+  <AASBExt.VpeContract.RandomPlacement>ожидаются штатное случайное размещение, перенос вещей и сохранение таяния</AASBExt.VpeContract.RandomPlacement>
+  <AASBExt.VpeContract.NativeDarkTeleport>ожидаются штатный перенос кастера, проверка темноты и роли посадки</AASBExt.VpeContract.NativeDarkTeleport>
+  <AASBExt.VpeContract.NativeSkyfallArea>ожидаются штатные кандидаты падения, случайный выбор и ограниченная площадка</AASBExt.VpeContract.NativeSkyfallArea>
+  <AASBExt.VpeSkyfallArea.Enable>Разрешить штатные падения псикастов на других этажах</AASBExt.VpeSkyfallArea.Enable>
+  <AASBExt.VpeSkyfallArea.Tip>Сохраняет штатный выбор и удар. Нужен открытый столбец над площадкой и место для удара и содержимого. Для отключения перезапустите игру.</AASBExt.VpeSkyfallArea.Tip>
+  <AASBExt.VpeContract.CorpseSelector>ожидаются штатная проверка тела и исходное создание пешки</AASBExt.VpeContract.CorpseSelector>
+  <AASBExt.VpeContract.PeriodicProjectile>ожидаются штатный импульс снаряда, сохранённые цели и столкновение</AASBExt.VpeContract.PeriodicProjectile>
+  <AASBExt.VpeContract.NativeFlashstorm>ожидаются штатный центр грозы, сохранённый радиус и ограниченные разряды</AASBExt.VpeContract.NativeFlashstorm>
+  <AASBExt.VpeContract.NativePortalPlacement>ожидаются штатный владелец Skipdoor, создание и сохранённая пешка</AASBExt.VpeContract.NativePortalPlacement>
+  <AASBExt.VpeContract.NativeChunkPlacement>ожидаются штатный поиск обломков, ограниченная посадка и кеш исходных целей</AASBExt.VpeContract.NativeChunkPlacement>
+  <AASBExt.ReviewedVefAddons.Enable>Включить проверенные психокасты дополнений VEF</AASBExt.ReviewedVefAddons.Enable>
+  <AASBExt.ReviewedVefAddons.Tip>Подключает Strengthen Insect, Salt Wounds, Scalding Burst, Brain Cut и ограниченный Clean. Требуется общее наведение VEF. Для отключения нужен перезапуск.</AASBExt.ReviewedVefAddons.Tip>
+  <AASBExt.ReviewedVefAddons.Requires>Включите общее наведение VEF для этих дополнений.</AASBExt.ReviewedVefAddons.Requires>
+  <AASBExt.ReviewedRoyaltyAddons.Enable>Включить ограниченный Mark из Taktikmagier</AASBExt.ReviewedRoyaltyAddons.Enable>
+  <AASBExt.ReviewedRoyaltyAddons.Tip>Сохраняет штатный эффект Mark внутри этажа. Требуются ограниченные эффекты Royalty и перезапуск.</AASBExt.ReviewedRoyaltyAddons.Tip>
+  <AASBExt.ReviewedRoyaltyAddons.Requires>Включите ограниченные эффекты Royalty для Mark.</AASBExt.ReviewedRoyaltyAddons.Requires>
+  <AASBExt.ReviewedRoyaltyAddons.Restart>Перезапустите игру, чтобы применить настройку Mark.</AASBExt.ReviewedRoyaltyAddons.Restart>
+  <AASBExt.VpeControls.NoRoute>Рабочий путь исполнения не зарегистрирован.</AASBExt.VpeControls.NoRoute>
+  <AASBExt.VpeContract.UnrewrittenNativeBody>требуется сохранённое тело штатного метода</AASBExt.VpeContract.UnrewrittenNativeBody>
+  <AASBExt.Diagnostics.VefTraceStart>Начать запись хода псикастов VEF</AASBExt.Diagnostics.VefTraceStart>
+  <AASBExt.Diagnostics.VefTraceStop>Сохранить и завершить запись псикастов VEF</AASBExt.Diagnostics.VefTraceStop>
+  <AASBExt.VpeContract.GravImpactCast>ожидается штатный вызов каста и взрыва Гравиудара</AASBExt.VpeContract.GravImpactCast>
+  <AASBExt.VpeContract.GravImpactLanding>ожидаются штатная отложенная посадка и область взрыва Гравиудара</AASBExt.VpeContract.GravImpactLanding>
+  <AASBExt.VpeContract.CycloneDisplacement>ожидаются штатное перемещение Cyclone и передача цели</AASBExt.VpeContract.CycloneDisplacement>
+  <AASBExt.VpeContract.ChunkBurstFootprint>ожидаются штатный поиск обломков и область взрыва каждого обломка</AASBExt.VpeContract.ChunkBurstFootprint>
+  <AASBExt.VpeContract.ExplosionJob>ожидается штатное задание для взрыва VEF</AASBExt.VpeContract.ExplosionJob>
+  <AASBExt.Psycasts.Targets>Межэтажное наведение психокастов</AASBExt.Psycasts.Targets>
+  <AASBExt.Psycasts.Effects>Межэтажные площадные эффекты психокастов</AASBExt.Psycasts.Effects>
+  <AASBExt.Psycasts.Delivery>Межэтажные снаряды и лучи психокастов</AASBExt.Psycasts.Delivery>
+  <AASBExt.Psycasts.Auras>Ауры и связи психокастов через открытые проёмы</AASBExt.Psycasts.Auras>
+  <AASBExt.Psycasts.Approach>Межэтажный подход для психокастов</AASBExt.Psycasts.Approach>
+  <AASBExt.LowerFloorFog>Показывать туман нижних этажей через открытый воздух</AASBExt.LowerFloorFog>
+  <AASBExt.LowerFloorFog.Tip>При отключении через открытый воздух виден нижний рельеф. Скрытые объекты и состояние разведки не меняются.</AASBExt.LowerFloorFog.Tip>
+  <AASBExt.ProjectileFlight>Физический полёт снарядов через проёмы</AASBExt.ProjectileFlight>
+  <AASBExt.ScatterGeometry>Размещать особенности рельефа в границах этажа</AASBExt.ScatterGeometry>
+  <AASBExt.DynamicProjection>Межэтажная отрисовка снарядов и эффектов</AASBExt.DynamicProjection>
+  <AASBExt.ProjectileFlight.Ready>Хуки физического полёта зарегистрированы.</AASBExt.ProjectileFlight.Ready>
+  <AASBExt.DamageIndicators>Межэтажная отрисовка Damage Indicators</AASBExt.DamageIndicators>
+  <AASBExt.DamageIndicators.Tip>Показывает штатные числа урона над видимыми целями нижних этажей. Требуется перезапуск.</AASBExt.DamageIndicators.Tip>
+  <AASBExt.Searchlight>Межэтажные прожекторы</AASBExt.Searchlight>
+  <AASBExt.Searchlight.Unavailable>Межэтажная проверка дальности прожектора недоступна. См. статус интеграций.</AASBExt.Searchlight.Unavailable>
+  <AASBExt.CeleTechTurrets>Межэтажные турели CeleTech</AASBExt.CeleTechTurrets>
+  <AASBExt.CeleTechTurrets.Unavailable>Контракты турелей CeleTech недоступны. Подробности в отчёте интеграций.</AASBExt.CeleTechTurrets.Unavailable>
+</LanguageData>

@@ -237,6 +237,11 @@ namespace AASB2ExtendedCompatibility
         private void CopyLayer(MapDrawLayer layer, Dictionary<IntVec3, IntVec3> mask, float altitude,
             bool trackTerrain = false)
         {
+            if (!trackTerrain)
+            {
+                GlassStaticPrint.CopyNativeLayer(this, layer, mask, clipA, clipB, altitude);
+                return;
+            }
             if (mask.Count == 0 || layer == null || !layer.Visible ||
                 layerMeshes?.GetValue(layer) is not List<LayerSubMesh> sources)
                 return;
@@ -256,12 +261,9 @@ namespace AASB2ExtendedCompatibility
                     }
                     : null;
                 for (int i = 0; i + 2 < source.tris.Count; i += 3)
-                    GlassStaticPrint.ClipTriangle(target, Read(source.tris[i]), Read(source.tris[i + 1]),
-                        Read(source.tris[i + 2]), mask, clipA, clipB, altitude, track);
-
-                GlassStaticPrint.Vertex Read(int index) => new GlassStaticPrint.Vertex(source.verts[index],
-                    index < source.uvs.Count ? source.uvs[index] : default,
-                    index < source.colors.Count ? source.colors[index] : new Color32(255, 255, 255, 255));
+                    GlassStaticPrint.ClipTriangle(target, GlassStaticPrint.Read(source, source.tris[i]),
+                        GlassStaticPrint.Read(source, source.tris[i + 1]), GlassStaticPrint.Read(source, source.tris[i + 2]),
+                        mask, clipA, clipB, altitude, track);
             }
         }
 

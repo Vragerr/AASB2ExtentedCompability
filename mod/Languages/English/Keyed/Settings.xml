@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <AASBExt.Tab.Combat>Combat</AASBExt.Tab.Combat>
+  <AASBExt.Tab.Psycasts>Psycasts</AASBExt.Tab.Psycasts>
+  <AASBExt.Group.Movement>Movement</AASBExt.Group.Movement>
+  <AASBExt.Group.Rendering>Rendering</AASBExt.Group.Rendering>
+  <AASBExt.Tab.World>World &amp; Generation</AASBExt.Tab.World>
+  <AASBExt.Tab.Graphics>Graphics</AASBExt.Tab.Graphics>
+  <AASBExt.Tab.Engineering>Engineering</AASBExt.Tab.Engineering>
+  <AASBExt.Tab.Compatibility>Compatibility</AASBExt.Tab.Compatibility>
+  <AASBExt.Tab.Diagnostics>Diagnostics</AASBExt.Tab.Diagnostics>
+  <AASBExt.Anima.Enable>Enable anima tree limit</AASBExt.Anima.Enable>
+  <AASBExt.Anima.Maximum>Maximum anima trees per map: {0}</AASBExt.Anima.Maximum>
+  <AASBExt.Anima.SurfaceOnly>Anima trees spawn only on the main floor (0)</AASBExt.Anima.SurfaceOnly>
+  <AASBExt.Anima.LimitTip>Limits natural spawns across all floors of each map. A maximum of one does not guarantee a tree. Turning the limit off removes the extra cap. Existing trees remain.</AASBExt.Anima.LimitTip>
+  <AASBExt.Anima.SurfaceTip>Prevents natural spawning on upper and underground floors. Works independently of the quantity limit.</AASBExt.Anima.SurfaceTip>
+  <AASBExt.Anima.Unavailable>Natural anima tree settings require Royalty and a supported generation contract.</AASBExt.Anima.Unavailable>
+  <AASBExt.Settings.ReloadMap>Reload the map to refresh the projected geometry.</AASBExt.Settings.ReloadMap>
+  <AASBExt.Settings.VisualUnavailable>The glass projection contract is unavailable.</AASBExt.Settings.VisualUnavailable>
+  <AASBExt.Settings.LogStatus>Save mod compatibility report</AASBExt.Settings.LogStatus>
+  <AASBExt.Vent.RequiresConstructedRoof>Requires a clear constructed roof between adjacent above-ground floors.</AASBExt.Vent.RequiresConstructedRoof>
+  <AASBExt.Settings.GameplayLight>Transfer gameplay light through glass</AASBExt.Settings.GameplayLight>
+  <AASBExt.Settings.DubsSkylights>Show the lower floor through Dubs Skylights</AASBExt.Settings.DubsSkylights>
+  <AASBExt.Settings.VentExchange>Exchange heat through vertical ventilation grates</AASBExt.Settings.VentExchange>
+  <AASBExt.Settings.Skiptech>Use Skipdoors between floors</AASBExt.Settings.Skiptech>
+  <AASBExt.Settings.Restart>Takes effect after restarting the game.</AASBExt.Settings.Restart>
+  <AASBExt.Settings.Disabled>{0}: disabled in settings.</AASBExt.Settings.Disabled>
+  <AASBExt.Vent.NoPair>Requires two adjacent above-ground floors. Place the grate on the upper floor.</AASBExt.Vent.NoPair>
+  <AASBExt.Vent.BlockedBelow>Clear the tile directly below the grate.</AASBExt.Vent.BlockedBelow>
+  <AASBExt.Vent.BlockedAbove>A building covers the upper opening.</AASBExt.Vent.BlockedAbove>
+  <AASBExt.Vent.Disabled>Grate heat exchange is disabled in mod settings.</AASBExt.Vent.Disabled>
+  <AASBExt.Vent.Closed>Grate closed.</AASBExt.Vent.Closed>
+  <AASBExt.Vent.EncloseAbove>Enclose and roof the upper room to exchange heat.</AASBExt.Vent.EncloseAbove>
+  <AASBExt.Vent.EncloseBelow>Enclose and roof the lower room to exchange heat.</AASBExt.Vent.EncloseBelow>
+  <AASBExt.Diagnostics.Failed>Could not save the diagnostic report. Check access to the RimWorld user data folder.</AASBExt.Diagnostics.Failed>
+  <AASBExt.Diagnostics.Latest>Last saved report: {0}</AASBExt.Diagnostics.Latest>
+  <AASBExt.Diagnostics.Open>Open reports folder</AASBExt.Diagnostics.Open>
+  <AASBExt.ColumnPipe.Enable>Reserve riser cells for their built-in pipes</AASBExt.ColumnPipe.Enable>
+  <AASBExt.ColumnPipe.Tip>Use the riser buttons to connect each network. Existing pipes stay where they are. Turning this off allows manual placement where the original mods allow it.</AASBExt.ColumnPipe.Tip>
+  <AASBExt.ColumnPipe.Reserved>Use the vertical riser’s network buttons to connect this pipe.</AASBExt.ColumnPipe.Reserved>
+  <AASBExt.ColumnPipe.Conflict>Remove {0} before connecting this network in the riser.</AASBExt.ColumnPipe.Conflict>
+  <AASBExt.Settings.SkiptechTip>Lets eligible pawns use Skipdoors between floors for movement and work. Mounted pawns and pawns leading animals retain their original routing. Turning this off restores the original routing.</AASBExt.Settings.SkiptechTip>
+  <AASBExt.Settings.DubsSkylightsTip>Adds support for Dubs Skylights as viewing and light-transfer openings. Disable it to stop added projection and light transfer through these skylights, then reload the map.</AASBExt.Settings.DubsSkylightsTip>
+  <AASBExt.Settings.GameplayLightTip>Lets light through glass reach the cells below for plant growth and other game light checks. Turning this off keeps the visual view setting independent.</AASBExt.Settings.GameplayLightTip>
+  <AASBExt.Settings.VentExchangeTip>Open grates let two enclosed rooms on adjacent above-ground floors exchange heat through a constructed roof. Turn this off to pause heat exchange in existing grates.</AASBExt.Settings.VentExchangeTip>
+  <AASBExt.Settings.MountedSkipdoors>Take mounts through inter-floor Skipdoors</AASBExt.Settings.MountedSkipdoors>
+  <AASBExt.Settings.MountedSkipdoorsTip>Lets a rider and a Giddy-up mount take a direct Skipdoor route between floors when Skiptech allows both to pass. Turning this off keeps mounted travel on the original routes. Stair restrictions still apply.</AASBExt.Settings.MountedSkipdoorsTip>
+  <AASBExt.Settings.Silhouettes>Avoid drawing missing pawn silhouettes</AASBExt.Settings.Silhouettes>
+  <AASBExt.Settings.SilhouettesTip>Skips silhouettes whose graphics failed to initialize. Disable to restore the original renderer when the missing-graphics problem is resolved.</AASBExt.Settings.SilhouettesTip>
+  <AASBExt.Diagnostics.Vents>Save ventilation grate report</AASBExt.Diagnostics.Vents>
+  <AASBExt.Diagnostics.Giddy>Save mounted Skipdoor report</AASBExt.Diagnostics.Giddy>
+  <AASBExt.Diagnostics.Geology>Save map edge terrain report</AASBExt.Diagnostics.Geology>
+  <AASBExt.Diagnostics.Skipdoor>Save selected Skipdoor report</AASBExt.Diagnostics.Skipdoor>
+  <AASBExt.Diagnostics.Column>Save pipe and riser report</AASBExt.Diagnostics.Column>
+  <AASBExt.Diagnostics.Conveyor>Save selected vertical conveyor report</AASBExt.Diagnostics.Conveyor>
+  <AASBExt.Diagnostics.Glass>Save glass report at camera centre</AASBExt.Diagnostics.Glass>
+  <AASBExt.Settings.DbhRiserRecovery>Restore Dubs water connections when loading a save</AASBExt.Settings.DbhRiserRecovery>
+  <AASBExt.Settings.DbhRiserRecoveryTip>Repairs the Dubs Bad Hygiene networks connected to vertical risers when loading a map or changing pipes. Turning this off restores the original network updates.</AASBExt.Settings.DbhRiserRecoveryTip>
+  <AASBExt.Settings.DchRisers>Connect Dubs heating through risers</AASBExt.Settings.DchRisers>
+  <AASBExt.Settings.DchRisersTip>Links existing Dubs Central Heating pipes between floors through the riser's Heating connection. Restart after changing this setting.</AASBExt.Settings.DchRisersTip>
+  <AASBExt.Settings.RimefellerRisers>Restore Rimefeller riser connections</AASBExt.Settings.RimefellerRisers>
+  <AASBExt.Settings.RimefellerRisersTip>Rebuilds affected Rimefeller pipe connections after loading or changing the network. Preserves the original oil and chemfuel mechanics.</AASBExt.Settings.RimefellerRisersTip>
+  <AASBExt.Settings.RestartPending>Restart RimWorld to apply this change.</AASBExt.Settings.RestartPending>
+  <AASBExt.Settings.MountNeedsSkiptech>Giddy-up inter-floor Skipdoors require active and compatible MigCorp - Skiptech.</AASBExt.Settings.MountNeedsSkiptech>
+  <AASBExt.Settings.NativeHeating>As Above, So Below 2 already supplies the Dubs Central Heating riser adapter.</AASBExt.Settings.NativeHeating>
+  <AASBExt.Diagnostics.NeedsMap>Load a colony map to use map, utility, pawn and Skipdoor reports. The general report is available here.</AASBExt.Diagnostics.NeedsMap>
+  <AASBExt.Diagnostics.NeedsSelection>Select a pawn or placed object on this map for reports about that object.</AASBExt.Diagnostics.NeedsSelection>
+  <AASBExt.Settings.VentInterval>Vertical ventilation update interval ({0} ticks / {1} s at 60 TPS)</AASBExt.Settings.VentInterval>
+  <AASBExt.Vent.LastActualTransfer>Last heat exchange: upper {0}, lower {1}.</AASBExt.Vent.LastActualTransfer>
+  <AASBExt.Vent.Open>Grate open.</AASBExt.Vent.Open>
+  <AASBExt.Vent.NoTransfer>No heat exchange recorded yet.</AASBExt.Vent.NoTransfer>
+  <AASBExt.Stairs.Roof.Original>Stair roof: Original AASB2 behavior</AASBExt.Stairs.Roof.Original>
+  <AASBExt.Stairs.Roof.Compact>Stair roof: Compact roof</AASBExt.Stairs.Roof.Compact>
+  <AASBExt.Mountain.Glass>Glass decks over natural roofs</AASBExt.Mountain.Glass>
+  <AASBExt.Mountain.GlassTip>Allows new glass decks between enclosed floors. Existing decks and frames are retained.</AASBExt.Mountain.GlassTip>
+  <AASBExt.Mountain.Vent>Vertical ventilation through mountain floors</AASBExt.Mountain.Vent>
+  <AASBExt.Mountain.VentTip>Allows grates between enclosed mountain floors and enables heat exchange there. Existing grates remain when disabled.</AASBExt.Mountain.VentTip>
+  <AASBExt.Mountain.NoPair>No matching lower floor at this cell.</AASBExt.Mountain.NoPair>
+  <AASBExt.Mountain.UpperRoof>The upper cell must be inside a roofed floor.</AASBExt.Mountain.UpperRoof>
+  <AASBExt.Mountain.Support>Both floors require solid, walkable ground.</AASBExt.Mountain.Support>
+  <AASBExt.Mountain.Blocked>A solid obstacle blocks one of the two cells.</AASBExt.Mountain.Blocked>
+  <AASBExt.Mountain.GlassDisabled>Mountain glass placement is disabled.</AASBExt.Mountain.GlassDisabled>
+  <AASBExt.Mountain.VentDisabled>Mountain ventilation is disabled.</AASBExt.Mountain.VentDisabled>
+  <AASBExt.Mountain.Unavailable>Mountain floors unavailable: the required AASB2 floor or construction contract could not be verified.</AASBExt.Mountain.Unavailable>
+  <AASBExt.Milira.Enable>Allow Milira flight between floors</AASBExt.Milira.Enable>
+  <AASBExt.Milira.Tip>Applies to standard Milira flight through an open shaft. Changing this setting requires a restart. Disabling preserves flights saved in progress.</AASBExt.Milira.Tip>
+  <AASBExt.Milira.Conflict>Milira flight unavailable because another adapter patches the same native methods.</AASBExt.Milira.Conflict>
+  <AASBExt.Mountain.ArtificialLight>Transmit lamps through enclosed mountain glass</AASBExt.Mountain.ArtificialLight>
+  <AASBExt.Mountain.ArtificialLightTip>Uses registered lamps on the floor above. Requires gameplay light through glass. Natural roofs continue to block daylight.</AASBExt.Mountain.ArtificialLightTip>
+  <AASBExt.Mountain.LightUnavailable>Mountain lighting unavailable: the native RGB grid contract could not be verified.</AASBExt.Mountain.LightUnavailable>
+  <AASBExt.Trace.Action>Trace pawn — {0} seconds</AASBExt.Trace.Action>
+  <AASBExt.Trace.Busy>A pawn trace is already running.</AASBExt.Trace.Busy>
+  <AASBExt.Trace.Started>Tracing {0} for {1} seconds of unpaused play.</AASBExt.Trace.Started>
+  <AASBExt.Trace.Saved>Pawn trace saved in the AASB2 Extended diagnostics folder.</AASBExt.Trace.Saved>
+  <AASBExt.Trace.Unavailable>Pawn tracing is unavailable because a native method did not match the expected contract.</AASBExt.Trace.Unavailable>
+  <AASBExt.Trace.Category>AASB2 Extended — Diagnostics</AASBExt.Trace.Category>
+  <AASBExt.VpeDirect.Name>VPE direct psycasts</AASBExt.VpeDirect.Name>
+  <AASBExt.VpeGravImpact.Enable>Enable cross-floor Gravimpact</AASBExt.VpeGravImpact.Enable>
+  <AASBExt.VpeGravImpact.Tip>Keeps the native explosion and delayed landing on the selected floor. Restart to disable.</AASBExt.VpeGravImpact.Tip>
+  <AASBExt.VpeGravImpact.Requires>Requires the Gravcaster add-on and cross-floor VPE area effects.</AASBExt.VpeGravImpact.Requires>
+  <AASBExt.VpeCycloneWind.Enable>Enable cross-floor Cyclone push and pull</AASBExt.VpeCycloneWind.Enable>
+  <AASBExt.VpeCycloneWind.Tip>Uses the projected caster position and keeps displaced pawns on their own floor. Restart to disable.</AASBExt.VpeCycloneWind.Tip>
+  <AASBExt.VpeCycloneWind.Requires>Requires the Cyclone add-on and cross-floor VPE area effects.</AASBExt.VpeCycloneWind.Requires>
+  <AASBExt.VpeArea.Enable>Enable cross-floor VPE area status effects</AASBExt.VpeArea.Enable>
+  <AASBExt.VpeArea.Tip>Allows supported pawn effects, temporary zones and plant placement areas on another floor. Restart required.</AASBExt.VpeArea.Tip>
+  <AASBExt.VpeImpact.Enable>Enable cross-floor VPE cell impacts</AASBExt.VpeImpact.Enable>
+  <AASBExt.VpeImpact.Tip>Supported strikes may target another floor when their full impact area fits on that floor. Restart required.</AASBExt.VpeImpact.Tip>
+  <AASBExt.VpeProjectile.Enable>Enable cross-floor VPE projectiles</AASBExt.VpeProjectile.Enable>
+  <AASBExt.VpeProjectile.Tip>Supported direct, explosive and visually arcing projectiles use open shafts and native collision on each flight leg. Restart required.</AASBExt.VpeProjectile.Tip>
+  <AASBExt.VpePlacement.Enable>Allow contained cross-floor placements</AASBExt.VpePlacement.Enable>
+  <AASBExt.VpePlacement.Tip>Allows verified stationary fields and shaped placements when the full affected area fits on the chosen floor. Restart to disable.</AASBExt.VpePlacement.Tip>
+  <AASBExt.VpeSustainedBeam.Enable>Allow sustained cross-floor beams</AASBExt.VpeSustainedBeam.Enable>
+  <AASBExt.VpeSustainedBeam.Tip>A verified sustained beam can pass through an open shaft while retaining its native pulse and caster state. Restart to disable.</AASBExt.VpeSustainedBeam.Tip>
+  <AASBExt.VpeOverhead.Enable>Allow target-floor overhead casts</AASBExt.VpeOverhead.Enable>
+  <AASBExt.VpeOverhead.Tip>A verified overhead cast can use its native launch on another floor when the full impact footprint fits. Restart to disable.</AASBExt.VpeOverhead.Tip>
+  <AASBExt.VpeBeam.Enable>Allow cross-floor beam projectiles</AASBExt.VpeBeam.Enable>
+  <AASBExt.VpeBeam.Tip>Instant beam projectiles with a verified impact can pass through an open shaft. Restart to disable.</AASBExt.VpeBeam.Tip>
+  <AASBExt.VpeChain.Enable>Enable cross-floor VPE chain projectiles</AASBExt.VpeChain.Enable>
+  <AASBExt.VpeChain.Tip>The initial shot can travel through an open shaft. Subsequent Tesla bounces stay on the impact floor. Restart required.</AASBExt.VpeChain.Tip>
+  <AASBExt.VpePairedArea.Enable>Allow cross-floor area teleports</AASBExt.VpePairedArea.Enable>
+  <AASBExt.VpePairedArea.Tip>Allows compatible area casts to move each pawn to a native random landing on the selected floor. Restart to disable.</AASBExt.VpePairedArea.Tip>
+  <AASBExt.VpeTeleport.Enable>Enable cross-floor VPE teleportation</AASBExt.VpeTeleport.Enable>
+  <AASBExt.VpeTeleport.Tip>Supported targeted teleports can select another floor with a valid landing cell. Random destinations stay on the subject's floor. Restart required.</AASBExt.VpeTeleport.Tip>
+  <AASBExt.VpeJump.Enable>Enable cross-floor VPE combat jumps</AASBExt.VpeJump.Enable>
+  <AASBExt.VpeJump.Tip>Supported initial combat jumps can land on another floor. Follow-up strikes stay on the landing floor. Restart required.</AASBExt.VpeJump.Tip>
+  <AASBExt.VpePosition.Enable>Use cross-floor cast positions with Better Autocast VPE</AASBExt.VpePosition.Enable>
+  <AASBExt.VpePosition.Tip>Keep the current position for supported pawn casts and placements within cast distance through a clear opening. Restart required.</AASBExt.VpePosition.Tip>
+  <AASBExt.VpePosition.RequiresDirect>Requires the cross-floor direct psycast integration.</AASBExt.VpePosition.RequiresDirect>
+  <AASBExt.VpeDirect.Enable>Enable cross-floor VPE direct psycasts</AASBExt.VpeDirect.Enable>
+  <AASBExt.VpeDirect.Tip>Supports single-pawn psycasts that only apply a direct status effect. Spells that require sight need a clear open shaft. Restart to apply.</AASBExt.VpeDirect.Tip>
+  <AASBExt.VpeDirect.Dependencies>VPE direct psycasts require Royalty, Vanilla Expanded Framework and Vanilla Psycasts Expanded.</AASBExt.VpeDirect.Dependencies>
+  <AASBExt.VpeDirect.Conflict>VPE direct psycasts are blocked by a patch on an ability contract. {0}</AASBExt.VpeDirect.Conflict>
+  <AASBExt.VpeDirect.Contract>VPE direct psycasts could not verify an ability contract. {0}</AASBExt.VpeDirect.Contract>
+  <AASBExt.Tab.Maintenance>Maintenance</AASBExt.Tab.Maintenance>
+  <AASBExt.VefStockTargeting.Enable>Allow common VEF cross-floor targeting</AASBExt.VefStockTargeting.Enable>
+  <AASBExt.VefStockTargeting.Tip>Uses native VEF cast jobs and validators for single targets and supported bounded areas. Restart to disable.</AASBExt.VefStockTargeting.Tip>
+  <AASBExt.VpeControls.Title>Psycasts and abilities</AASBExt.VpeControls.Title>
+  <AASBExt.VpeControls.Initializing>Waiting for VPE runtime contracts.</AASBExt.VpeControls.Initializing>
+  <AASBExt.VpeControls.EnableAll>Enable available integrations</AASBExt.VpeControls.EnableAll>
+  <AASBExt.VpeControls.DisableAll>Disable available integrations after restart</AASBExt.VpeControls.DisableAll>
+  <AASBExt.VpeControls.Active>Registered</AASBExt.VpeControls.Active>
+  <AASBExt.VpeControls.Off>Off</AASBExt.VpeControls.Off>
+  <AASBExt.VpeControls.Blocked>Blocked</AASBExt.VpeControls.Blocked>
+  <AASBExt.VpeControls.Pending>Applies on closing settings</AASBExt.VpeControls.Pending>
+  <AASBExt.VpeControls.RestartDisable>Registered until restart</AASBExt.VpeControls.RestartDisable>
+  <AASBExt.Removal.Intro>Prepare a separate save for mod removal. Start with a read-only analysis of known Extended content and active dependencies.</AASBExt.Removal.Intro>
+  <AASBExt.Removal.Analyze>Analyze save for mod removal</AASBExt.Removal.Analyze>
+  <AASBExt.Removal.Cancel>Cancel prepared slot</AASBExt.Removal.Cancel>
+  <AASBExt.Removal.Pending>Manually save to this new slot: {0}. The preparation only applies to this exact slot name.</AASBExt.Removal.Pending>
+  <AASBExt.Removal.Analysis>Known save dependencies</AASBExt.Removal.Analysis>
+  <AASBExt.Removal.Block.Ironman>Saving to a new slot is unavailable in this game mode.</AASBExt.Removal.Block.Ironman>
+  <AASBExt.Removal.Block.Dependency>Active mods declaring a dependency on Extended: {0}</AASBExt.Removal.Block.Dependency>
+  <AASBExt.Removal.Block.Component>Stored component state requiring action: {0}</AASBExt.Removal.Block.Component>
+  <AASBExt.Removal.Block.Terrain>Cells with Extended terrain or an underlying Extended layer: {0}. Restore suitable terrain using normal in-game tools.</AASBExt.Removal.Block.Terrain>
+  <AASBExt.Removal.Block.Thing>Extended things, blueprints or frames: {0}. Empty containers and remove these using normal in-game tools.</AASBExt.Removal.Block.Thing>
+  <AASBExt.Removal.Block.MagicLink>Enabled Extended Magic Storage links: {0}. Disable these links first.</AASBExt.Removal.Block.MagicLink>
+  <AASBExt.Removal.Block.Flight>Tracked projectiles or flyers in progress: {0}. Wait for them to finish.</AASBExt.Removal.Block.Flight>
+  <AASBExt.Removal.Block.Job>Current Extended jobs or portal approaches: {0}. Let them finish.</AASBExt.Removal.Block.Job>
+  <AASBExt.Removal.Cargo>Retained cargo stacks: {0}</AASBExt.Removal.Cargo>
+  <AASBExt.Removal.ConfirmCargo>Return held cargo to safe cells on its original floor where possible? Remaining cargo stays in the recovery container. This changes the loaded game.</AASBExt.Removal.ConfirmCargo>
+  <AASBExt.Removal.ConfirmPrepare>Prepare the new slot {0}? Its save omits empty Extended map components. Save manually to that exact new name, then verify the copy after disabling Extended. Unknown third-party dependencies may still affect removal.</AASBExt.Removal.ConfirmPrepare>
+  <AASBExt.Removal.Clear>The checked dependencies allow preparation of a separate slot.</AASBExt.Removal.Clear>
+  <AASBExt.Removal.Recheck>Preparation stopped because the slot is occupied or the game state changed. Run the analysis again.</AASBExt.Removal.Recheck>
+  <AASBExt.Removal.Contract>Prepared save is unavailable: {0}</AASBExt.Removal.Contract>
+  <AASBExt.Removal.Written>Prepared save written: {0}. Verify this copy before continuing.</AASBExt.Removal.Written>
+  <AASBExt.Removal.SaveFailed>Prepared save could not be written: {0}</AASBExt.Removal.SaveFailed>
+  <AASBExt.VpeControls.Owner>Patch contract in {0}: {1}</AASBExt.VpeControls.Owner>
+  <AASBExt.VpeControls.Shape>Failed condition in {0}: {1}</AASBExt.VpeControls.Shape>
+  <AASBExt.VpeControls.Detail>Could not activate this mechanism: {0}</AASBExt.VpeControls.Detail>
+  <AASBExt.VpeControls.Partial>Part of this integration is blocked. {0}</AASBExt.VpeControls.Partial>
+  <AASBExt.VpeContract.MovementDispatch>expected one call to the original Ability.Cast</AASBExt.VpeContract.MovementDispatch>
+  <AASBExt.VpeContract.AreaExpansion>expected an instance method expanding a target array by reference</AASBExt.VpeContract.AreaExpansion>
+  <AASBExt.VpeContract.AreaJobDispatch>expected one target expansion call in StartAbilityJob</AASBExt.VpeContract.AreaJobDispatch>
+  <AASBExt.VpeContract.AreaJobDef>VFEA_UseAbility must use JobDriver_CastAbilityOnce</AASBExt.VpeContract.AreaJobDef>
+  <AASBExt.VpeContract.AreaDefShape>expected VEF target roles, target index, job and area parameter fields</AASBExt.VpeContract.AreaDefShape>
+  <AASBExt.VpeContract.ImpactDispatch>expected the original cell impact cast override</AASBExt.VpeContract.ImpactDispatch>
+  <AASBExt.VpeContract.ImpactRadius>expected a float radius getter</AASBExt.VpeContract.ImpactRadius>
+  <AASBExt.VpeContract.ImpactRadiusCap>expected the native maximum radius field</AASBExt.VpeContract.ImpactRadiusCap>
+  <AASBExt.VpeContract.ImpactExplosionSite>expected one native cost dispatch and one explosion call</AASBExt.VpeContract.ImpactExplosionSite>
+  <AASBExt.VpeContract.ExplosionDef>expected native explosion radius, caster and gas fields</AASBExt.VpeContract.ExplosionDef>
+  <AASBExt.VpeContract.ExplosionScaling>expected the verified Psycasts² radius multiplier and setting</AASBExt.VpeContract.ExplosionScaling>
+  <AASBExt.VpeContract.PlacementRelocation>expected the native maximum item relocation footprint</AASBExt.VpeContract.PlacementRelocation>
+  <AASBExt.VpeContract.PlacementDispatch>expected a verified placement and its native target shape</AASBExt.VpeContract.PlacementDispatch>
+  <AASBExt.VpeContract.BeamDrawer>expected native beam visuals, duration and persistence</AASBExt.VpeContract.BeamDrawer>
+  <AASBExt.VpeContract.SustainedBeamDispatch>expected one native sustained beam launch and its periodic line enumeration</AASBExt.VpeContract.SustainedBeamDispatch>
+  <AASBExt.VpeContract.OverheadCast>expected native target-floor launch and overhead projectile impact</AASBExt.VpeContract.OverheadCast>
+  <AASBExt.VpeContract.BeamImpact>expected one native beam drawer setup at impact</AASBExt.VpeContract.BeamImpact>
+  <AASBExt.VpeContract.PendingVefCast>expected the native VEF serializer for the active ability and its target roles</AASBExt.VpeContract.PendingVefCast>
+  <AASBExt.VpeContract.ProjectileLaunch>expected the eight-argument Projectile.Launch overload</AASBExt.VpeContract.ProjectileLaunch>
+  <AASBExt.VpeContract.ProjectileDispatch>expected an instance ShootProjectile method and its ThingDef field</AASBExt.VpeContract.ProjectileDispatch>
+  <AASBExt.VpeContract.ProjectileMiss>expected the native miss endpoint calculator</AASBExt.VpeContract.ProjectileMiss>
+  <AASBExt.VpeContract.ProjectileEndpointSite>expected one impact dispatch in the composed tick instructions</AASBExt.VpeContract.ProjectileEndpointSite>
+  <AASBExt.VpeContract.ProjectileInterceptSite>expected one intercept-distance call in the composed instructions</AASBExt.VpeContract.ProjectileInterceptSite>
+  <AASBExt.VpeContract.PreviewDispatch>expected the native highlight method and radius getter</AASBExt.VpeContract.PreviewDispatch>
+  <AASBExt.VpeContract.PreviewRadiusSite>expected exactly one radius lookup in the highlight</AASBExt.VpeContract.PreviewRadiusSite>
+  <AASBExt.Stairs.WeatherMask>Use indoor weather masks on fully roofed AASB2 stairs</AASBExt.Stairs.WeatherMask>
+  <AASBExt.Stairs.WeatherMaskTip>Applies after restart when the native map section is built. Outdoor, partly roofed and transparent stairwells retain the normal mask.</AASBExt.Stairs.WeatherMaskTip>
+  <AASBExt.Removal.Block.Blueprint>Empty Extended building blueprints eligible for cancellation: {0}.</AASBExt.Removal.Block.Blueprint>
+  <AASBExt.Removal.Block.Frame>Empty Extended building frames eligible for cancellation: {0}.</AASBExt.Removal.Block.Frame>
+  <AASBExt.Removal.ConfirmBlueprints>Cancel the {0} listed blueprints and empty frames in the loaded game?</AASBExt.Removal.ConfirmBlueprints>
+  <AASBExt.VpeContract.ProjectileArcDirection>expected the native arcing projectile orientation getter</AASBExt.VpeContract.ProjectileArcDirection>
+  <AASBExt.VpeContract.ProjectileArcDraw>expected the native projectile draw method and arc getters</AASBExt.VpeContract.ProjectileArcDraw>
+  <AASBExt.VpeContract.ProjectileArcTrail>expected the native blood trail tick</AASBExt.VpeContract.ProjectileArcTrail>
+  <AASBExt.VpeContract.ProjectileArcSites>expected a single arc height and progress read in the composed instructions</AASBExt.VpeContract.ProjectileArcSites>
+  <AASBExt.VpeContract.ProjectileArcSpear>expected roof validation and inherited projectile dispatch</AASBExt.VpeContract.ProjectileArcSpear>
+  <AASBExt.VpeContract.PersistentAreaCast>expected a native temperature zone with one radius lookup</AASBExt.VpeContract.PersistentAreaCast>
+  <AASBExt.VpeContract.PersistentAreaRadius>expected the native base radius, cap and stat factors</AASBExt.VpeContract.PersistentAreaRadius>
+  <AASBExt.VpeContract.PersistentAreaScalePair>expected the same radius scaling in preview and cast</AASBExt.VpeContract.PersistentAreaScalePair>
+  <AASBExt.VpeContract.DirectMentalState>expected the native single-target mental state cast and its state fields</AASBExt.VpeContract.DirectMentalState>
+  <AASBExt.VpeContract.PlantAreaCast>expected native cast and placement calls in the stationary spawner</AASBExt.VpeContract.PlantAreaCast>
+  <AASBExt.VpeContract.PlantAreaDef>expected the native spawn definition and occupancy flag</AASBExt.VpeContract.PlantAreaDef>
+  <AASBExt.VpeContract.PlantAreaRadius>expected the native area radius getter</AASBExt.VpeContract.PlantAreaRadius>
+  <AASBExt.VpeItemTargeting.Enable>Allow cross-floor item and corpse targeting</AASBExt.VpeItemTargeting.Enable>
+  <AASBExt.VpeItemTargeting.Tip>Uses native item transmutation and validated corpse selection across open shafts. Restart to disable.</AASBExt.VpeItemTargeting.Tip>
+  <AASBExt.VpeContract.ItemSelector>expected the native manual item selector and conversion worker</AASBExt.VpeContract.ItemSelector>
+  <AASBExt.VpeContract.PendingVefCastStart>expected the native VEF job start</AASBExt.VpeContract.PendingVefCastStart>
+  <AASBExt.VpeContract.StockRoleShape>expected VEF to expose its native role, target parameters and validators</AASBExt.VpeContract.StockRoleShape>
+  <AASBExt.VpeContract.StockContactJob>expected the native contact driver to walk to a reachable target</AASBExt.VpeContract.StockContactJob>
+  <AASBExt.VpeContract.OrderedRoleReader>expected the native validator to read previously selected roles</AASBExt.VpeContract.OrderedRoleReader>
+  <AASBExt.VpeContract.RoleInteraction>expected the native social interaction definition</AASBExt.VpeContract.RoleInteraction>
+  <AASBExt.VpeContract.StockRoleEffect>expected the native effect and aggregate validation methods</AASBExt.VpeContract.StockRoleEffect>
+  <AASBExt.VpeSelectedArea.Enable>Limit verified VPE area selectors to the chosen floor</AASBExt.VpeSelectedArea.Enable>
+  <AASBExt.VpeSelectedArea.Tip>Allows compatible native location effects on another floor. Preview and execution use the same floor. Restart to disable.</AASBExt.VpeSelectedArea.Tip>
+  <AASBExt.VpeRangeProjection.Enable>Project the stock VEF range onto visible floors</AASBExt.VpeRangeProjection.Enable>
+  <AASBExt.VpeRangeProjection.Tip>Shows geometric range on visible floors. The native selector still checks sight and target eligibility. Contact jobs keep their native preview.</AASBExt.VpeRangeProjection.Tip>
+  <AASBExt.VpeRangeProjection.RequiresStock>Requires active stock VEF cross-floor targeting.</AASBExt.VpeRangeProjection.RequiresStock>
+  <AASBExt.RoyaltyBoundedEffects.Enable>Allow bounded native Royalty psycasts across floors</AASBExt.RoyaltyBoundedEffects.Enable>
+  <AASBExt.RoyaltyBoundedEffects.Tip>Keeps native smoke, flashstorm, heat transfer and contact abilities within verified floor constraints. Restart to apply.</AASBExt.RoyaltyBoundedEffects.Tip>
+  <AASBExt.RoyaltySelectedArea.Enable>Keep native Royalty psycast areas on the selected floor</AASBExt.RoyaltySelectedArea.Enable>
+  <AASBExt.RoyaltySelectedArea.Tip>Filters eligible targets on the selected floor for compatible pawn effects. Restart to apply.</AASBExt.RoyaltySelectedArea.Tip>
+  <AASBExt.VpeContract.SelectedArea>expected the same native area selector in preview and cast</AASBExt.VpeContract.SelectedArea>
+  <AASBExt.VpeContract.RangeProjection>expected the native VEF range ring and AASB2 visibility resolver</AASBExt.VpeContract.RangeProjection>
+  <AASBExt.VpeContract.RoyaltySelectedArea>expected Royalty to use its original affected-target list</AASBExt.VpeContract.RoyaltySelectedArea>
+  <AASBExt.VpeContactApproach.Enable>Allow native VEF contact abilities to approach across floors</AASBExt.VpeContactApproach.Enable>
+  <AASBExt.VpeContactApproach.Tip>Keeps the native cast and requires arrival on the target floor before casting. Restart to disable.</AASBExt.VpeContactApproach.Tip>
+  <AASBExt.VefNativeBlink.Enable>Allow Controlled Blinking across floors</AASBExt.VefNativeBlink.Enable>
+  <AASBExt.VefNativeBlink.Tip>Keeps the original range and checks that the landing cell is visible and standable. Restart to disable.</AASBExt.VefNativeBlink.Tip>
+  <AASBExt.VpeContract.NativeContactApproach>expected the native VEF contact job and its two arrival branches</AASBExt.VpeContract.NativeContactApproach>
+  <AASBExt.VpeContract.NativePawnWorker>expected the verified native pawn effect and its original cast</AASBExt.VpeContract.NativePawnWorker>
+  <AASBExt.VpeContract.NativeBlink>expected the native Controlled Blinking landing and movement methods</AASBExt.VpeContract.NativeBlink>
+  <AASBExt.Removal.Block.Grate>Completed Extended vent grates eligible for deconstruction: {0}.</AASBExt.Removal.Block.Grate>
+  <AASBExt.Removal.ConfirmGrates>Deconstruct the {0} listed vent grates in the loaded game using normal refund rules?</AASBExt.Removal.ConfirmGrates>
+  <AASBExt.Removal.ConfirmInactiveLinks>Clear the recorded settings for the {0} listed inactive Magic Storage links in the loaded game?</AASBExt.Removal.ConfirmInactiveLinks>
+  <AASBExt.Removal.Block.InactiveLink>Inactive Magic Storage link settings eligible for clearing: {0}.</AASBExt.Removal.Block.InactiveLink>
+  <AASBExt.VpeGrowingFront.Enable>Allow growing psycast projectiles through open shafts</AASBExt.VpeGrowingFront.Enable>
+  <AASBExt.VpeGrowingFront.Tip>Keeps native damage and fading across aligned open shafts. The projectile must have a straight logical path on both sides. Restart to disable.</AASBExt.VpeGrowingFront.Tip>
+  <AASBExt.VpeContract.GrowingFront>expected native growing masks, impact, stopped state and draw contracts</AASBExt.VpeContract.GrowingFront>
+  <AASBExt.VpeContract.NativeOrbitalArea>expected the original orbital beam, bounded fire selection and saved strike</AASBExt.VpeContract.NativeOrbitalArea>
+  <AASBExt.VpeContract.PawnBlast>expected a native pawn-centered blast with bounded heat and original resource spending</AASBExt.VpeContract.PawnBlast>
+  <AASBExt.VpeContract.RandomPlacement>expected native random placement, native item relocation and saved melting</AASBExt.VpeContract.RandomPlacement>
+  <AASBExt.VpeContract.NativeDarkTeleport>expected native caster teleport, darkness validation and destination roles</AASBExt.VpeContract.NativeDarkTeleport>
+  <AASBExt.VpeContract.NativeSkyfallArea>expected native skyfaller candidates, random selection and contained landing</AASBExt.VpeContract.NativeSkyfallArea>
+  <AASBExt.VpeSkyfallArea.Enable>Allow native psycast skyfaller strikes on other floors</AASBExt.VpeSkyfallArea.Enable>
+  <AASBExt.VpeSkyfallArea.Tip>Keeps native sampling and impact. Requires a clear column above the landing and enough space for impact and contents. Restart to disable.</AASBExt.VpeSkyfallArea.Tip>
+  <AASBExt.VpeContract.CorpseSelector>expected native corpse validation and the original pawn spawn</AASBExt.VpeContract.CorpseSelector>
+  <AASBExt.VpeContract.PeriodicProjectile>expected native periodic projectile pulse, saved targets and impact</AASBExt.VpeContract.PeriodicProjectile>
+  <AASBExt.VpeContract.NativeFlashstorm>expected native flashstorm center, saved radius and bounded lightning</AASBExt.VpeContract.NativeFlashstorm>
+  <AASBExt.VpeContract.NativePortalPlacement>expected native Skipdoor ownership, spawn and saved pawn</AASBExt.VpeContract.NativePortalPlacement>
+  <AASBExt.VpeContract.NativeChunkPlacement>expected native chunk search, contained landing and per-cast source cache</AASBExt.VpeContract.NativeChunkPlacement>
+  <AASBExt.ReviewedVefAddons.Enable>Enable reviewed VEF add-on psycasts</AASBExt.ReviewedVefAddons.Enable>
+  <AASBExt.ReviewedVefAddons.Tip>Enables Strengthen Insect, Salt Wounds, Scalding Burst, Brain Cut and bounded Clean. Requires common VEF targeting. Restart to disable.</AASBExt.ReviewedVefAddons.Tip>
+  <AASBExt.ReviewedVefAddons.Requires>Enable common VEF targeting to use reviewed add-ons.</AASBExt.ReviewedVefAddons.Requires>
+  <AASBExt.ReviewedRoyaltyAddons.Enable>Enable bounded Taktikmagier Mark</AASBExt.ReviewedRoyaltyAddons.Enable>
+  <AASBExt.ReviewedRoyaltyAddons.Tip>Uses the native Mark effect within one floor. Requires bounded Royalty effects and a restart.</AASBExt.ReviewedRoyaltyAddons.Tip>
+  <AASBExt.ReviewedRoyaltyAddons.Requires>Enable bounded Royalty effects to use Mark.</AASBExt.ReviewedRoyaltyAddons.Requires>
+  <AASBExt.ReviewedRoyaltyAddons.Restart>Restart to apply the Mark setting.</AASBExt.ReviewedRoyaltyAddons.Restart>
+  <AASBExt.VpeControls.NoRoute>No usable runtime route was registered.</AASBExt.VpeControls.NoRoute>
+  <AASBExt.VpeContract.UnrewrittenNativeBody>the native method body must be intact</AASBExt.VpeContract.UnrewrittenNativeBody>
+  <AASBExt.Diagnostics.VefTraceStart>Start VEF cast trace</AASBExt.Diagnostics.VefTraceStart>
+  <AASBExt.Diagnostics.VefTraceStop>Save and stop VEF cast trace</AASBExt.Diagnostics.VefTraceStop>
+  <AASBExt.VpeContract.GravImpactCast>expected native Gravimpact explosion and cast dispatch</AASBExt.VpeContract.GravImpactCast>
+  <AASBExt.VpeContract.GravImpactLanding>expected native delayed Gravimpact landing and explosion footprint</AASBExt.VpeContract.GravImpactLanding>
+  <AASBExt.VpeContract.CycloneDisplacement>expected native Cyclone displacement and target dispatch</AASBExt.VpeContract.CycloneDisplacement>
+  <AASBExt.VpeContract.ChunkBurstFootprint>expected native chunk search and per-chunk explosion extent</AASBExt.VpeContract.ChunkBurstFootprint>
+  <AASBExt.VpeContract.ExplosionJob>expected the native VEF explosion job</AASBExt.VpeContract.ExplosionJob>
+  <AASBExt.Psycasts.Targets>Cross-floor psycast targets</AASBExt.Psycasts.Targets>
+  <AASBExt.Psycasts.Effects>Cross-floor psycast area effects</AASBExt.Psycasts.Effects>
+  <AASBExt.Psycasts.Delivery>Cross-floor psycast projectiles and rays</AASBExt.Psycasts.Delivery>
+  <AASBExt.Psycasts.Auras>Psycast auras and links through open shafts</AASBExt.Psycasts.Auras>
+  <AASBExt.Psycasts.Approach>Psycast approach between floors</AASBExt.Psycasts.Approach>
+  <AASBExt.LowerFloorFog>Show lower-floor fog through open air</AASBExt.LowerFloorFog>
+  <AASBExt.LowerFloorFog.Tip>With fog disabled in this view, open air shows lower terrain. Undiscovered things and the game’s exploration state stay hidden or unchanged.</AASBExt.LowerFloorFog.Tip>
+  <AASBExt.ProjectileFlight>Physical projectile flight through open floors</AASBExt.ProjectileFlight>
+  <AASBExt.ScatterGeometry>Scatter landmarks within the logical floor</AASBExt.ScatterGeometry>
+  <AASBExt.DynamicProjection>Cross-floor projectile and effect projection</AASBExt.DynamicProjection>
+  <AASBExt.ProjectileFlight.Ready>Physical flight hooks registered.</AASBExt.ProjectileFlight.Ready>
+  <AASBExt.DamageIndicators>Project Damage Indicators across floors</AASBExt.DamageIndicators>
+  <AASBExt.DamageIndicators.Tip>Shows native damage numbers above visible recipients on lower floors. Requires restart.</AASBExt.DamageIndicators.Tip>
+  <AASBExt.Searchlight>Cross-floor searchlights</AASBExt.Searchlight>
+  <AASBExt.Searchlight.Unavailable>Searchlight range integration unavailable. See Integration Status.</AASBExt.Searchlight.Unavailable>
+  <AASBExt.CeleTechTurrets>CeleTech cross-floor turrets</AASBExt.CeleTechTurrets>
+  <AASBExt.CeleTechTurrets.Unavailable>CeleTech turret contracts are unavailable. See Integration Status.</AASBExt.CeleTechTurrets.Unavailable>
+</LanguageData>

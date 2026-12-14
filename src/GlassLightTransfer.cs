@@ -10,6 +10,9 @@ namespace AASB2ExtendedCompatibility
     internal static class GlassLightTransfer
     {
         internal static bool Ready { get; }
+        internal static bool MountainContractReady { get; }
+        internal static bool MountainEnabled => MountainContractReady &&
+            CompatibilityStatus.FloorSettings?.EnableMountainArtificialLight == true;
         [ThreadStatic] private static bool samplingSource, invalidating;
         private static Func<GlowGrid, IntVec3, bool, Color32> sourceGlow;
         internal static bool Enabled => CompatibilityStatus.FloorSettings?.EnableGlassLight != false;
@@ -30,13 +33,22 @@ namespace AASB2ExtendedCompatibility
                     throw new InvalidOperationException("Unexpected GlowGrid sample contract.");
 
                 var byCell = AccessTools.DeclaredMethod(typeof(GlowGrid), raw.Name, new[] { typeof(IntVec3), typeof(bool) });
-                if (byCell?.ReturnType != typeof(Color32))
+                if (byCell?.ReturnType != typeof(Color32) || !PatchProcessor.GetOriginalInstructions(byCell)
+                        .Exists(op => op.Calls(raw)))
                     throw new InvalidOperationException("Unexpected GlowGrid cell sample contract.");
                 sourceGlow = byCell.CreateDelegate<Func<GlowGrid, IntVec3, bool, Color32>>();
                 harmony.Patch(raw, postfix: After(nameof(TransferArtificial)));
                 harmony.Patch(ground, postfix: After(nameof(TransferDaylight)));
                 if (!IntegrationStatus.Registered(raw, harmony.Id) || !IntegrationStatus.Registered(ground, harmony.Id))
                     throw new InvalidOperationException("GlowGrid transfer patches did not register.");
+                var native = PatchProcessor.GetOriginalInstructions(raw);
+                var withPlants = AccessTools.DeclaredField(typeof(GlowGrid), "accumulatedGlow");
+                var withoutPlants = AccessTools.DeclaredField(typeof(GlowGrid), "accumulatedGlowNoCavePlants");
+                MountainContractReady = withPlants != null && withoutPlants != null &&
+                    native.Exists(op => Equals(op.operand, withPlants)) &&
+                    native.Exists(op => Equals(op.operand, withoutPlants)) &&
+                    !native.Exists(op => op.operand is System.Reflection.MemberInfo member &&
+                        typeof(SkyManager).IsAssignableFrom(member.DeclaringType));
                 Ready = true;
             }
             catch (Exception error)
@@ -51,7 +63,8 @@ namespace AASB2ExtendedCompatibility
         {
             if (!Ready || invalidating || !BandCompatibility.TryAdjacent(map, upper, false, out var lower) ||
                 !lower.InBounds(map) ||
-                (!apertureChanged && (!BandCompatibility.TryLightOpening(map, lower, out var source) || source != upper)))
+                (!apertureChanged && (!Enabled ||
+                    !BandCompatibility.TryLightOpening(map, lower, out var source, MountainEnabled) || source != upper)))
                 return;
             invalidating = true;
             try { map.mapDrawer.MapMeshDirty(lower, MapMeshFlagDefOf.GroundGlow, true, false); }
@@ -68,7 +81,7 @@ namespace AASB2ExtendedCompatibility
             if (!Enabled || samplingSource || !GlassVisualMap.TryUpperIndex(___map, __0, out int upperIndex))
                 return;
             var upper = ___map.cellIndices.IndexToCell(upperIndex);
-            if (!BandCompatibility.LightPassable(___map, ___map.cellIndices.IndexToCell(__0), upper))
+            if (!CanTransmit(___map, ___map.cellIndices.IndexToCell(__0), upper, MountainEnabled))
                 return;
 
             samplingSource = true;
@@ -79,6 +92,17 @@ namespace AASB2ExtendedCompatibility
                     Mix(__result.b, source.b), source.a == 1 ? (byte)1 : __result.a);
             }
             finally { samplingSource = false; }
+        }
+
+        internal static bool CanTransmit(Map map, IntVec3 lower, IntVec3 upper, bool mountainArtificial)
+        {
+            var roof = map.roofGrid.RoofAt(lower);
+            if (map.edificeGrid[lower]?.def.blockLight == true || map.edificeGrid[upper]?.def.blockLight == true)
+                return false;
+            if (map.terrainGrid.TerrainAt(upper)?.defName == BandCompatibility.GlassDeck && MountainFloor.IsMountainPair(map, upper, roof))
+                return mountainArtificial && !map.fogGrid.IsFogged(lower) && !map.fogGrid.IsFogged(upper) &&
+                    MountainFloor.Rejection(map, upper, lower) == null;
+            return roof?.isThickRoof != true;
         }
 
         private static byte Mix(byte existing, byte incoming) =>

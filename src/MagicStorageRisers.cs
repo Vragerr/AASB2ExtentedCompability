@@ -347,6 +347,19 @@ namespace AASB2ExtendedCompatibility
         private Map indexedMap;
         private StorageRiserIndex.Edge edge;
 
+        internal bool LinkEnabled => enabled;
+
+        internal bool CanClearInactiveLink => enabled && indexedMap == null &&
+            parent is Building { Spawned: true } && parent.Faction == Faction.OfPlayer &&
+            parent.def?.defName is "AB_ColumnData" or "AB_WallRiserData" &&
+            Scribe.mode == LoadSaveMode.Inactive;
+
+        internal void ClearInactiveLink()
+        {
+            if (CanClearInactiveLink)
+                enabled = false;
+        }
+
         public override void PostExposeData() => Scribe_Values.Look(ref enabled, "aasbExtMagicStorageLink", false);
         public override void PostSpawnSetup(bool respawningAfterLoad)
         {

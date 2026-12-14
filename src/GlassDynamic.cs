@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
+using AsAboveSoBelow;
 using HarmonyLib;
 using LudeonTK;
 using UnityEngine;
@@ -13,7 +16,17 @@ namespace AASB2ExtendedCompatibility
     internal static class GlassDynamic
     {
         [ThreadStatic] private static GlassDrawBuffers current;
+        [ThreadStatic] private static Pawn overlayPawn;
+        [ThreadStatic] private static float overlayDrop;
+        private delegate bool LocalizeOverlay(Map map, Vector3 world, out Vector3 localized);
+        private static LocalizeOverlay localizeOverlay;
+        private static Func<Map, int> viewedBand;
+        private static MethodInfo fleckPosition;
+        private static volatile Map fleckDrawMap;
+        private static MethodInfo overlayDraw, realtimePosition;
+        private static Action<Hediff> drawOverlay;
         internal static bool Ready { get; private set; }
+        internal static bool DrawingThroughGlass => current != null;
 
         static GlassDynamic()
         {
@@ -31,12 +44,227 @@ namespace AASB2ExtendedCompatibility
                 harmony.Patch(method, prefix: patch);
                 Ready = IntegrationStatus.Registered(method, harmony.Id, patch.method);
                 if (Ready)
+                {
                     InstallDirectSubmissions();
+                    BandDraw.Install();
+                    BandDraw.InstallMotes();
+                    InstallFleckProjection();
+                    InstallPawnOverlayProjection();
+                    InstallRealtimeMoteProjection();
+                }
             }
             catch (Exception error)
             {
                 IntegrationStatus.NoteFailure("Glass dynamic", "DrawMeshCore", error);
                 Log.Warning("[AASB2 Extended] Glass dynamic projection unavailable: " + error.Message);
+            }
+        }
+
+        private static void InstallFleckProjection()
+        {
+            var harmony = new Harmony(CompatibilityStatus.HarmonyId + ".projected-flecks");
+            try
+            {
+                var native = AccessTools.DeclaredMethod(AccessTools.TypeByName("AsAboveSoBelow.ABBelowOverlays"),
+                    "TryLocalizeToView", new[] { typeof(Map), typeof(Vector3), typeof(Vector3).MakeByRefType() });
+                var view = AccessTools.DeclaredMethod(AccessTools.TypeByName("AsAboveSoBelow.ABBandView"),
+                    "CurrentBand", new[] { typeof(Map) });
+                var mirror = AccessTools.DeclaredMethod(AccessTools.TypeByName("AsAboveSoBelow.ABFleckMirror"),
+                    "MirrorCore", new[] { typeof(Map), typeof(FleckCreationData) });
+                var draw = AccessTools.DeclaredMethod(typeof(FleckStatic), nameof(FleckStatic.Draw),
+                    new[] { typeof(float), typeof(DrawBatch) });
+                var thrown = AccessTools.DeclaredMethod(typeof(FleckThrown), nameof(FleckThrown.Draw), new[] { typeof(DrawBatch) });
+                var drawStatic = AccessTools.DeclaredMethod(typeof(FleckStatic), nameof(FleckStatic.Draw), new[] { typeof(DrawBatch) });
+                fleckPosition = AccessTools.PropertyGetter(typeof(FleckStatic), nameof(FleckStatic.DrawPos));
+                var frame = AccessTools.DeclaredMethod(typeof(FleckManager), nameof(FleckManager.FleckManagerDraw));
+                var flush = AccessTools.DeclaredMethod(typeof(DrawBatch), "Flush", new[] { typeof(bool) });
+                NativePatchContract.RequireCalls(frame, flush, 1, "Fleck draw scope");
+                NativePatchContract.RequireCalls(draw, fleckPosition, 1, "Fleck draw position");
+                NativePatchContract.RequireCalls(thrown, drawStatic, 1, "Thrown fleck draw");
+                NativePatchContract.Check(draw);
+                NativePatchContract.Check(mirror);
+                localizeOverlay = native.CreateDelegate<LocalizeOverlay>();
+                viewedBand = view.CreateDelegate<Func<Map, int>>();
+                harmony.Patch(frame, prefix: new HarmonyMethod(typeof(GlassDynamic), nameof(BeginFleckDraw)),
+                    finalizer: new HarmonyMethod(typeof(GlassDynamic), nameof(EndFleckDraw)));
+                harmony.Patch(draw, transpiler: new HarmonyMethod(typeof(GlassDynamic), nameof(ProjectFleckDraw)));
+                harmony.Patch(mirror, prefix: new HarmonyMethod(typeof(GlassDynamic), nameof(KeepNativeMirror)));
+                if (!IntegrationStatus.Registered(frame, harmony.Id) || !IntegrationStatus.Registered(draw, harmony.Id) ||
+                    !IntegrationStatus.Registered(mirror, harmony.Id))
+                    throw new InvalidOperationException("The native fleck draw and mirror hooks did not register together.");
+            }
+            catch (Exception error)
+            {
+                harmony.UnpatchAll(harmony.Id);
+                IntegrationStatus.NoteFailure("Fleck projection", "native fleck draw", error);
+            }
+        }
+
+        private static IEnumerable<CodeInstruction> ProjectFleckDraw(IEnumerable<CodeInstruction> instructions)
+        {
+            var body = instructions.ToList();
+            var site = body.Single(instruction => instruction.Calls(fleckPosition));
+            site.operand = AccessTools.DeclaredMethod(typeof(GlassDynamic), nameof(ProjectedFleckPosition));
+            return body;
+        }
+
+        private static bool UsesFleckProjection(FleckDef def) =>
+            BandDraw.Enabled &&
+            (def?.fleckSystemClass == typeof(FleckSystemStatic) || def?.fleckSystemClass == typeof(FleckSystemThrown));
+
+        private static bool KeepNativeMirror(Map __0, FleckCreationData __1) =>
+            !UsesFleckProjection(__1.def) ||
+            !BandCompatibility.TryLocate(__0, __1.spawnPosition.ToIntVec3(), out _, out int source) ||
+            source >= viewedBand(__0);
+
+        private static void BeginFleckDraw(FleckManager __instance, out Map __state)
+        {
+            __state = fleckDrawMap;
+            // Verse sets the owner on the manager. FleckStatic.Setup does not set its map field.
+            // Drawing can use worker threads, joined before the manager returns.
+            fleckDrawMap = __instance.parent;
+        }
+
+        private static void EndFleckDraw(Map __state) => fleckDrawMap = __state;
+
+        private static Vector3 ProjectedFleckPosition(ref FleckStatic fleck)
+        {
+            var position = fleck.DrawPos;
+            var map = fleckDrawMap ?? fleck.map;
+            var origin = fleck.position.worldPosition;
+            var cell = origin.ToIntVec3();
+            if (UsesFleckProjection(fleck.def) && map != null && cell.InBounds(map) && !cell.Fogged(map))
+            {
+                bool projected = localizeOverlay(map, origin, out var shown);
+                if (projected)
+                    position.z += shown.z - origin.z;
+            }
+            return position;
+        }
+
+        private static void InstallRealtimeMoteProjection()
+        {
+            var harmony = new Harmony(CompatibilityStatus.HarmonyId + ".projected-mote-position");
+            try
+            {
+                var projector = AccessTools.TypeByName("AsAboveSoBelow.ABBelowDynamicDraw");
+                if (projector?.Module.ModuleVersionId != new Guid("2b17a38e-90bb-4621-8a32-bcf4fd445b98"))
+                    return;
+                var draw = AccessTools.DeclaredMethod(projector, "DrawBelowRealtimeThings");
+                realtimePosition = AccessTools.PropertyGetter(typeof(Thing), nameof(Thing.Position));
+                NativePatchContract.Check(draw);
+                NativePatchContract.RequireCalls(draw, realtimePosition, 1, "RealtimeBelowCell");
+                harmony.Patch(draw, transpiler: new HarmonyMethod(typeof(GlassDynamic), nameof(UseMoteCell)));
+                NativePatchContract.Require(draw, IntegrationStatus.Registered(draw, harmony.Id), "RealtimeBelowCell");
+            }
+            catch (Exception error)
+            {
+                harmony.UnpatchAll(harmony.Id);
+                IntegrationStatus.NoteFailure("Mote projection", "native realtime position", error);
+            }
+        }
+
+        private static IEnumerable<CodeInstruction> UseMoteCell(IEnumerable<CodeInstruction> instructions)
+        {
+            var body = instructions.ToList();
+            var position = body.Single(instruction => instruction.Calls(realtimePosition));
+            int index = body.IndexOf(position);
+            var thing = body[index - 1];
+            if (!thing.IsLdloc())
+                throw new InvalidOperationException("The native realtime thing must come from its loop local.");
+            var native = AccessTools.DeclaredMethod(typeof(ABBands), nameof(ABBands.TryResolveVisibleBelow));
+            var locate = body.Single(instruction => instruction.Calls(native));
+            NativePatchContract.Replace(body, position, AccessTools.DeclaredMethod(typeof(GlassDynamic), nameof(RealtimeMoteCell)));
+            NativePatchContract.Replace(body, locate, AccessTools.DeclaredMethod(typeof(BandDraw), nameof(BandDraw.VisibleRealtimeBelow)),
+                new CodeInstruction(thing.opcode, thing.operand));
+            return body;
+        }
+
+        private static IntVec3 RealtimeMoteCell(Thing thing)
+        {
+            var spawn = thing.Position;
+            if (thing is Mote && BandDraw.Enabled)
+            {
+                var drawn = thing.DrawPos.ToIntVec3();
+                if (drawn != spawn && BandCompatibility.SameFloor(thing.Map, spawn, drawn))
+                    return drawn;
+            }
+            return spawn;
+        }
+
+        private static void InstallPawnOverlayProjection()
+        {
+            var manager = AccessTools.TypeByName("VanillaPsycastsExpanded.MapComponent_PsycastsManager");
+            if (manager == null)
+                return;
+            try
+            {
+                var overlay = manager.Assembly.GetType("VanillaPsycastsExpanded.Hediff_Overlay", true);
+                var update = AccessTools.DeclaredMethod(manager, nameof(MapComponent.MapComponentUpdate), Type.EmptyTypes);
+                overlayDraw = AccessTools.DeclaredMethod(overlay, "Draw", Type.EmptyTypes);
+                var native = AccessTools.DeclaredMethod(AccessTools.TypeByName("AsAboveSoBelow.ABBelowOverlays"),
+                    "TryLocalizeToView", new[] { typeof(Map), typeof(Vector3), typeof(Vector3).MakeByRefType() });
+                if (update?.ReturnType != typeof(void) || overlayDraw?.ReturnType != typeof(void) ||
+                    !overlayDraw.IsVirtual || !typeof(Hediff).IsAssignableFrom(overlay) ||
+                    native?.ReturnType != typeof(bool) || !native.IsStatic)
+                    throw new InvalidOperationException("Pawn overlay or below-floor localization signature changed.");
+
+                localizeOverlay = native.CreateDelegate<LocalizeOverlay>();
+                drawOverlay = (Action<Hediff>)AccessTools.DeclaredMethod(typeof(GlassDynamic), nameof(BindOverlayDraw))
+                    .MakeGenericMethod(overlay).Invoke(null, new object[] { overlayDraw });
+                var harmony = new Harmony(CompatibilityStatus.HarmonyId + ".projected-pawn-overlays");
+                harmony.Patch(update, transpiler: new HarmonyMethod(typeof(GlassDynamic), nameof(ReplaceOverlayDraw))
+                    { priority = Priority.Last });
+            }
+            catch (Exception error)
+            {
+                IntegrationStatus.NoteFailure("Pawn overlay projection", "native overlay draw", error);
+            }
+        }
+
+        private static Action<Hediff> BindOverlayDraw<T>(MethodInfo method) where T : Hediff
+        {
+            var draw = method.CreateDelegate<Action<T>>();
+            return overlay => draw((T)overlay);
+        }
+
+        private static IEnumerable<CodeInstruction> ReplaceOverlayDraw(IEnumerable<CodeInstruction> instructions)
+        {
+            var body = instructions.ToList();
+            var site = body.Single(instruction => instruction.Calls(overlayDraw));
+            site.opcode = System.Reflection.Emit.OpCodes.Call;
+            site.operand = AccessTools.DeclaredMethod(typeof(GlassDynamic), nameof(DrawProjectedOverlay));
+            return body;
+        }
+
+        private static void DrawProjectedOverlay(Hediff overlay)
+        {
+            // Use AASB2's own visibility and localization for the attached pawn.
+            // Only mesh submissions from this draw call see the floor offset.
+            if (!BandDraw.Enabled || overlayPawn != null || !DebugViewSettings.drawThingsDynamic ||
+                overlay.pawn is not Pawn { Spawned: true } pawn || pawn.Map != Find.CurrentMap ||
+                pawn.Position.Fogged(pawn.Map))
+            {
+                drawOverlay(overlay);
+                return;
+            }
+            var origin = pawn.Position.ToVector3Shifted();
+            if (!localizeOverlay(pawn.Map, origin, out var shown))
+            {
+                drawOverlay(overlay);
+                return;
+            }
+
+            overlayDrop = shown.z - origin.z;
+            overlayPawn = pawn;
+            try
+            {
+                drawOverlay(overlay);
+            }
+            finally
+            {
+                overlayPawn = null;
+                overlayDrop = 0f;
             }
         }
 
@@ -115,10 +343,16 @@ namespace AASB2ExtendedCompatibility
 
         private static bool ClipSubmission(ref Mesh __0, ref Matrix4x4 __1, ref int __4)
         {
-            if (current == null)
-                return true;
+            if (overlayPawn is Pawn pawn && BandCompatibility.SameFloor(pawn.Map, pawn.Position,
+                    new Vector3(__1.m03, 0f, __1.m23).ToIntVec3()))
+                __1.m23 += overlayDrop;
             try
             {
+                if (current == null)
+                {
+                    BandDraw.Project(ref __1);
+                    return BandDraw.ClipProjectedEffect(ref __0, ref __1, ref __4);
+                }
                 var coverage = current.ProjectBounds(__0, __4, ref __1);
                 if (coverage == GlassCoverage.Outside)
                     return false;
@@ -238,7 +472,7 @@ namespace AASB2ExtendedCompatibility
             output.tris.Clear();
             for (int i = 0; i < indices.Length; i += 3)
                 GlassStaticPrint.ClipTriangle(output, Read(indices[i]), Read(indices[i + 1]), Read(indices[i + 2]),
-                    windows, a, b, altitude);
+                    windows, a, b, altitude, bounds: apertureBounds);
             if (output.tris.Count == 0)
                 return null;
             if (used == pool.Count)

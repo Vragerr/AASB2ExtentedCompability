@@ -6,24 +6,49 @@ using Verse;
 
 namespace AASB2ExtendedCompatibility
 {
+    [StaticConstructorOnStartup]
+    internal static class NativeFloorStartup
+    {
+        static NativeFloorStartup() => LongEventHandler.ExecuteWhenFinished(() =>
+        {
+            BandProjectileFlight.Install();
+            BandOrderedAttack.Install();
+            BandDirectedVerbGuard.Install();
+            BandSearchlight.Install();
+            NativeTurretAim.Install();
+            CeleTechTurrets.Install();
+            ScopedScatterGeometry.Install();
+            NativeEdgeQueries.Install();
+            NativeExitGeometry.Install();
+            NativeObstructionPaths.Install();
+            VisitorExitOwnership.Install();
+            OpenAirFog.Install();
+            MinimapBandRefresh.Install();
+            DamageIndicatorProjection.Install();
+        });
+    }
+
     public sealed class CompatibilityStatus : Mod
     {
         public const string HarmonyId = "local.aasb2extendedcompatibility";
         private readonly string version;
+        private readonly string dependencyVersion;
         private Vector2 scroll;
         private int tab;
+        private float compatibilityHeight = 850f;
+        private float maintenanceHeight = 1400f;
         private string[] tabs;
 
         internal static bool DchAtStartup { get; private set; } = true;
-        internal static bool HorizonAtStartup { get; private set; }
         internal static FloorPrototypeSettings FloorSettings { get; private set; }
 
         public CompatibilityStatus(ModContentPack content) : base(content)
         {
-            version = content.ModMetaData.ModVersion;
+            version = typeof(CompatibilityStatus).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                ?? content.ModMetaData.ModVersion;
+            dependencyVersion = ModLister.GetModWithIdentifier("astryl.asabovesobelow2", false)?.ModVersion
+                ?? ModLister.GetModWithIdentifier("astryl.asabovesobelow", false)?.ModVersion;
             FloorSettings = GetSettings<FloorPrototypeSettings>();
-            HorizonAtStartup = ModsConfig.IsActive(HorizonCompatibility.Package) &&
-                FloorSettings.EnableDevelopmentHorizon;
             DchAtStartup = FloorSettings.EnableDchRisers;
         }
 
@@ -32,11 +57,16 @@ namespace AASB2ExtendedCompatibility
         public override void DoSettingsWindowContents(Rect area)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, 26f), "AASB2 Extended " + version);
-            area.yMin += 30f;
+            area.yMin += 29f;
+            if (!string.IsNullOrEmpty(dependencyVersion))
+            {
+                Widgets.Label(new Rect(area.x, area.y, area.width, 23f), "AASB2 " + dependencyVersion);
+                area.yMin += 25f;
+            }
             tabs ??= new[]
             {
                 "World", "Graphics", "Engineering",
-                "Compatibility", "Diagnostics", "Development"
+                "Compatibility", "Maintenance", "Combat", "Psycasts"
             };
             const float gap = 4f;
             int columns = Mathf.Clamp(Mathf.FloorToInt((area.width + gap) / 140f), 1, tabs.Length);
@@ -65,15 +95,9 @@ namespace AASB2ExtendedCompatibility
             if (area.height <= 0f)
                 return;
 
-            string[] statusLines = null;
-            var content = new Rect(0, 0, Mathf.Max(1, area.width - 20), tab == 4 ? 630f : tab == 2 ? 570f : 510f);
-            if (tab == 3)
-            {
-                statusLines = GetStatusLines();
-                content.height = 240f;
-                foreach (var line in statusLines)
-                    content.height += Text.CalcHeight(line, content.width) + 8f;
-            }
+            var content = new Rect(0, 0, Mathf.Max(1, area.width - 20), tab == 4 ? 1400f : tab == 2 ? 640f : tab == 1 ? 700f : 510f);
+            if (tab == 3 || tab == 4)
+                content.height = Math.Max(area.height, tab == 3 ? compatibilityHeight : maintenanceHeight);
             Widgets.BeginScrollView(area, ref scroll, content);
             var listing = new Listing_Standard();
             try
@@ -84,6 +108,9 @@ namespace AASB2ExtendedCompatibility
                     switch (tab)
                     {
                         case 0:
+                            listing.CheckboxLabeled("AASBExt.ScatterGeometry".Translate(), ref FloorSettings.EnableScatterGeometry);
+                            if (ScopedScatterGeometry.Failure is string scatterFailure)
+                                listing.Label("AASBExt.Status.Contract".Translate(scatterFailure));
                             if (AnimaTreeLimit.Ready)
                             {
                                 listing.CheckboxLabeled("AASBExt.Anima.Enable".Translate(), ref FloorSettings.LimitAnimaTrees,
@@ -100,12 +127,72 @@ namespace AASB2ExtendedCompatibility
                                 listing.Label("AASBExt.Anima.Unavailable".Translate());
                             break;
                         case 1:
+                            bool fog = FloorSettings.ShowLowerFloorFog;
+                            listing.CheckboxLabeled("AASBExt.LowerFloorFog".Translate(), ref FloorSettings.ShowLowerFloorFog,
+                                "AASBExt.LowerFloorFog.Tip".Translate());
+                            if (OpenAirFog.Failure is string fogFailure)
+                                listing.Label("AASBExt.Status.Contract".Translate(fogFailure));
+                            if (fog != FloorSettings.ShowLowerFloorFog)
+                            {
+                                WriteSettings();
+                                if (OpenAirFog.Ready && Current.ProgramState == ProgramState.Playing)
+                                    foreach (var activeMap in Find.Maps)
+                                        if (BandCompatibility.IsBanded(activeMap))
+                                            activeMap.mapDrawer.WholeMapChanged(MapMeshFlagDefOf.Terrain);
+                            }
+                            bool projected = FloorSettings.EnableDynamicProjection;
+                            listing.CheckboxLabeled("AASBExt.DynamicProjection".Translate(), ref FloorSettings.EnableDynamicProjection);
+                            if (projected != FloorSettings.EnableDynamicProjection && Current.ProgramState == ProgramState.Playing)
+                                foreach (var activeMap in Find.Maps)
+                                    if (BandCompatibility.IsBanded(activeMap))
+                                        activeMap.mapDrawer.WholeMapChanged(MapMeshFlagDefOf.Terrain);
+                            if (ModsConfig.IsActive(DamageIndicatorProjection.Package))
+                            {
+                                listing.CheckboxLabeled("AASBExt.DamageIndicators".Translate(), ref FloorSettings.EnableDamageIndicators,
+                                    "AASBExt.DamageIndicators.Tip".Translate());
+                                if (FloorSettings.EnableDamageIndicators != DamageIndicatorProjection.Installed)
+                                    listing.Label("AASBExt.Settings.RestartPending".Translate());
+                            }
+                            if (StairRoofCompatibility.Ready)
+                            {
+                                var label = FloorSettings.CompactStairRoof
+                                    ? "AASBExt.Stairs.Roof.Compact" : "AASBExt.Stairs.Roof.Original";
+                                if (listing.ButtonText(label.Translate()))
+                                    FloorSettings.CompactStairRoof = !FloorSettings.CompactStairRoof;
+                            }
+                            else
+                                listing.Label("AASBExt.Status.Contract".Translate("AASB2 stairs / ladders"));
+                            listing.CheckboxLabeled("AASBExt.Stairs.WeatherMask".Translate(),
+                                ref FloorSettings.EnableStairWeatherMask, "AASBExt.Stairs.WeatherMaskTip".Translate());
+                            if (StairWeatherMask.Failure is string maskFailure)
+                                listing.Label("AASBExt.Status.Contract".Translate(maskFailure));
+                            else if (FloorSettings.EnableStairWeatherMask != StairWeatherMask.EnabledAtStartup)
+                                listing.Label("AASBExt.Settings.RestartPending".Translate());
                             if (HasDeck)
+                            {
                                 listing.CheckboxLabeled("AASBExt.Floor.Enable".Translate(), ref FloorSettings.EnablePlacement);
+                                if (BandCompatibility.PortsReady && GlassDeckConstruction.Ready)
+                                    listing.CheckboxLabeled("AASBExt.Mountain.Glass".Translate(), ref FloorSettings.EnableMountainGlass,
+                                        "AASBExt.Mountain.GlassTip".Translate());
+                                else
+                                    listing.Label("AASBExt.Mountain.Unavailable".Translate());
+                            }
                             else
                                 listing.Label("AASBExt.Status.DeckMissing".Translate());
+                            bool mountainLightWasOn = GlassLightTransfer.MountainEnabled && GlassLightTransfer.Enabled;
                             if (GlassLightTransfer.Ready && (HasDeck || BandCompatibility.SkylightsReady))
                                 listing.CheckboxLabeled("AASBExt.Settings.GameplayLight".Translate(), ref FloorSettings.EnableGlassLight, "AASBExt.Settings.GameplayLightTip".Translate());
+                            if (HasDeck && BandCompatibility.PortsReady && GlassLightTransfer.MountainContractReady)
+                            {
+                                listing.CheckboxLabeled("AASBExt.Mountain.ArtificialLight".Translate(), ref FloorSettings.EnableMountainArtificialLight,
+                                    "AASBExt.Mountain.ArtificialLightTip".Translate());
+                            }
+                            else if (HasDeck)
+                                listing.Label("AASBExt.Mountain.LightUnavailable".Translate());
+                            if (mountainLightWasOn != (GlassLightTransfer.MountainEnabled && GlassLightTransfer.Enabled) &&
+                                Current.ProgramState == ProgramState.Playing)
+                                foreach (var activeMap in Find.Maps)
+                                    activeMap.GetComponent<GlassVisualMap>()?.RefreshMountainLights();
                             if (Available(listing, "Dubs Skylights", "dubwise.dubsskylights", BandCompatibility.SkylightsReady))
                                 listing.CheckboxLabeled("AASBExt.Settings.DubsSkylights".Translate(), ref FloorSettings.EnableDubsSkylights,
                                     "AASBExt.Settings.DubsSkylightsTip".Translate());
@@ -137,13 +224,31 @@ namespace AASB2ExtendedCompatibility
                             if (Available(listing, "Vanilla Furniture Expanded - Factory", "vanillaexpanded.vfefactory", FactoryPorts.Ready))
                                 listing.CheckboxLabeled("AASBExt.Factory.Enable".Translate(), ref FloorSettings.EnableFactoryPorts);
                             if (DefDatabase<ThingDef>.GetNamedSilentFail("AASBExt_VerticalVent") != null)
-                                listing.CheckboxLabeled("AASBExt.Settings.VentExchange".Translate(), ref FloorSettings.EnableVentExchange, "AASBExt.Settings.VentExchangeTip".Translate());
+                            {
+                                listing.CheckboxLabeled("AASBExt.Settings.VentExchange".Translate(), ref FloorSettings.EnableVentExchange,
+                                    "AASBExt.Settings.VentExchangeTip".Translate());
+                                if (BandCompatibility.PortsReady)
+                                    listing.CheckboxLabeled("AASBExt.Mountain.Vent".Translate(), ref FloorSettings.EnableMountainVents,
+                                        "AASBExt.Mountain.VentTip".Translate());
+                                else
+                                    listing.Label("AASBExt.Mountain.Unavailable".Translate());
                                 int interval = FloorSettings.VentUpdateInterval;
                                 listing.Label("AASBExt.Settings.VentInterval".Translate(interval, (interval / 60f).ToString("0.##")));
                                 FloorSettings.VentUpdateInterval = VerticalVentExchange.NormalizeInterval(
                                     Mathf.RoundToInt(listing.Slider(interval, VerticalVentExchange.MinInterval, VerticalVentExchange.MaxInterval)));
+                            }
                             break;
                         case 3:
+                            listing.Label("AASBExt.Group.Movement".Translate());
+                            if (MiliraFlightCompatibility.Conflict)
+                                listing.Label("AASBExt.Milira.Conflict".Translate());
+                            else if (Available(listing, "Milira flight", MiliraFlightCompatibility.Package, MiliraFlightCompatibility.Ready))
+                            {
+                                listing.CheckboxLabeled("AASBExt.Milira.Enable".Translate(), ref FloorSettings.EnableMiliraFlight,
+                                    "AASBExt.Milira.Tip".Translate());
+                                if (MiliraFlightCompatibility.EnabledAtStartup != FloorSettings.EnableMiliraFlight)
+                                    listing.Label("AASBExt.Settings.RestartPending".Translate());
+                            }
                             if (Available(listing, "MigCorp - Skiptech", SkiptechAutonomous.Package, SkiptechAutonomous.Ready))
                             {
                                 listing.CheckboxLabeled("AASBExt.Settings.Skiptech".Translate(), ref FloorSettings.EnableSkiptech, "AASBExt.Settings.SkiptechTip".Translate());
@@ -155,39 +260,58 @@ namespace AASB2ExtendedCompatibility
                             }
                             else
                                 listing.Label("AASBExt.Settings.MountNeedsSkiptech".Translate());
+                            listing.GapLine();
+                            listing.Label("AASBExt.Group.Rendering".Translate());
                             if (SilhouetteGuard.Ready)
                                 listing.CheckboxLabeled("AASBExt.Settings.Silhouettes".Translate(), ref FloorSettings.GuardMissingSilhouettes,
                                     "AASBExt.Settings.SilhouettesTip".Translate());
-                            foreach (var line in statusLines)
+                            break;
+                        case 4:
+                            DrawDiagnostics(listing);
+                            foreach (var line in GetStatusLines())
                             {
                                 listing.Label(line);
                                 listing.Gap(8f);
                             }
-                            break;
-                        case 4:
-                            DrawDiagnostics(listing);
+                            SaveRemovalPreparation.Draw(listing);
                             break;
                         case 5:
-                            if (!Available(listing, "Endless Horizon", HorizonCompatibility.Package, compatible: true))
-                                break;
-                            bool failedHorizon = HorizonAtStartup && !HorizonCompatibility.Ready;
-                            if (failedHorizon)
-                                listing.Label(Describe("Endless Horizon", HorizonCompatibility.Package, contract: false));
-                            else
-                                listing.Label("AASBExt.Settings.EndlessHorizonTip".Translate());
-                            listing.CheckboxLabeled("AASBExt.Settings.EndlessHorizon".Translate(), ref FloorSettings.EnableDevelopmentHorizon);
-                            if (FloorSettings.EnableDevelopmentHorizon && !failedHorizon)
-                                listing.CheckboxLabeled("AASBExt.Settings.UpperHorizon".Translate(), ref FloorSettings.EnableUpperHorizon,
-                                    "AASBExt.Settings.UpperHorizonTip".Translate());
-                            if (FloorSettings.EnableDevelopmentHorizon != HorizonAtStartup)
-                                listing.Label("AASBExt.Settings.RestartPending".Translate());
-                            if (HorizonAtStartup && HorizonCompatibility.Ready && Find.UIRoot is UIRoot_Play && Find.CurrentMap != null &&
-                                listing.ButtonText("AASBExt.Diagnostics.Horizon".Translate()))
-                                HorizonCompatibility.Inspect();
+                            bool flight = FloorSettings.EnableProjectileFlight;
+                            listing.CheckboxLabeled("AASBExt.ProjectileFlight".Translate(), ref FloorSettings.EnableProjectileFlight);
+                            if (ModsConfig.IsActive(CeleTechTurrets.Package))
+                            {
+                                listing.CheckboxLabeled("AASBExt.CeleTechTurrets".Translate(), ref FloorSettings.EnableCeleTechTurrets);
+                                if (!CeleTechTurrets.Ready)
+                                    listing.Label("AASBExt.CeleTechTurrets.Unavailable".Translate());
+                            }
+                            if (ModsConfig.IsActive(BandSearchlight.Package))
+                            {
+                                listing.CheckboxLabeled("AASBExt.Searchlight".Translate(), ref FloorSettings.EnableSearchlight);
+                                if (!BandSearchlight.Ready)
+                                    listing.Label("AASBExt.Searchlight.Unavailable".Translate());
+                            }
+                            if (flight != FloorSettings.EnableProjectileFlight)
+                                WriteSettings();
+                            if (BandProjectileFlight.Failure is string flightFailure)
+                                listing.Label("AASBExt.Status.Contract".Translate(flightFailure));
+                            else if (BandProjectileFlight.Ready && FloorSettings.EnableProjectileFlight)
+                                listing.Label("AASBExt.ProjectileFlight.Ready".Translate());
+                            else if (!FloorSettings.EnableProjectileFlight)
+                                listing.Label("AASBExt.Settings.Disabled".Translate("AASBExt.ProjectileFlight".Translate()));
+                            break;
+                        case 6:
+                            PsycastCompatibility.DrawSettings(listing, FloorSettings);
                             break;
                     }
                 }
-                finally { listing.End(); }
+                finally
+                {
+                    if (tab == 3)
+                        compatibilityHeight = listing.CurHeight + 16f;
+                    if (tab == 4)
+                        maintenanceHeight = listing.CurHeight + 16f;
+                    listing.End();
+                }
             }
             finally { Widgets.EndScrollView(); }
         }
@@ -232,17 +356,6 @@ namespace AASB2ExtendedCompatibility
                 BandCompatibility.SaveGlassReport(map, Find.CameraDriver.CurrentViewRect.CenterCell);
             if (selected is Pawn exitPawn && listing.ButtonText("AASBExt.Diagnostics.PawnExit".Translate()))
                 LocalCompatibilityDiagnostics.SavePawnExit(exitPawn);
-            if ((SkiptechAutonomous.Ready || NativeTransitLegs.RepairTraceReady) && selected is Pawn haulingPawn &&
-                listing.ButtonText("AASBExt.Diagnostics.Hauling".Translate()))
-                SkiptechAutonomous.ToggleNavigationTrace(haulingPawn);
-            if (SkiptechAutonomous.Ready && listing.ButtonText((NavigationMeasurements.Active
-                ? "AASBExt.Diagnostics.NavigationTimingStop" : "AASBExt.Diagnostics.NavigationTimingStart").Translate()))
-            {
-                if (NavigationMeasurements.Active)
-                    DiagnosticReports.Write("skiptech-timings", NavigationMeasurements.Stop(GenTicks.TicksGame, Time.frameCount));
-                else
-                    NavigationMeasurements.Start(GenTicks.TicksGame, Time.frameCount);
-            }
             var returns = map.GetComponent<FactoryPortReturns>();
             if (returns?.GetDirectlyHeldThings()?.Count > 0 && listing.ButtonText("AASBExt.Factory.Release".Translate()))
                 returns.Release();

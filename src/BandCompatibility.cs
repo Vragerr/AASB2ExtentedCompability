@@ -21,6 +21,9 @@ namespace AASB2ExtendedCompatibility
         private static readonly Func<Map, int> surfaceBand;
         private static readonly Func<Map, IntVec3, int> level;
         private static readonly MethodInfo inBounds = AccessTools.DeclaredMethod(typeof(GenGrid), "InBounds", new[] { typeof(IntVec3), typeof(Map) });
+        private static Func<Map, Func<IntVec3, IntVec3>> nativeBelow;
+        internal static bool NativeBelowReady => nativeBelow != null;
+        internal static Func<IntVec3, IntVec3> ResolveNativeBelow(Map map) => nativeBelow?.Invoke(map);
         private static MethodInfo skyAt;
         private static Type skylights;
         internal static bool SkylightsReady => skyAt != null;
@@ -54,6 +57,15 @@ namespace AASB2ExtendedCompatibility
             return true;
         }
 
+        internal static bool TryBandBounds(Map map, IntVec3 cell, out CellRect bounds)
+        {
+            bounds = default;
+            if (!TryLocate(map, cell, out _, out int floor))
+                return false;
+            bounds = rectangle(map, floor);
+            return true;
+        }
+
         static BandCompatibility()
         {
             var bands = AccessTools.TypeByName("AsAboveSoBelow.ABBands");
@@ -74,7 +86,10 @@ namespace AASB2ExtendedCompatibility
             var harmony = new Harmony(CompatibilityStatus.HarmonyId + ".bands");
             VisualReady = partner != null && band != null && gutter != null;
             if (VisualReady)
+            {
+                BindNativeBelow(bands);
                 InstallGlassInvalidation(new Harmony(CompatibilityStatus.HarmonyId + ".glass-dirty"));
+            }
             if (VisualReady && ModsConfig.IsActive("dubwise.dubsskylights"))
                 InstallSkylights(new Harmony(CompatibilityStatus.HarmonyId + ".skylights"));
 
@@ -88,6 +103,44 @@ namespace AASB2ExtendedCompatibility
                 new[] { typeof(IntVec3), typeof(Rot4), typeof(Rot4), typeof(float), typeof(Map), typeof(ThingDef) });
             if (search?.ReturnType == factory && search.IsStatic)
                 TryPatch(harmony, search, transpiler: nameof(ConveyorSearch));
+        }
+
+        private static void BindNativeBelow(Type bands)
+        {
+            try
+            {
+                var store = bands.Assembly.GetType("AsAboveSoBelow.ABBandMap", true);
+                var comp = AccessTools.DeclaredMethod(bands, "CompOf", new[] { typeof(Map) });
+                var resolve = AccessTools.DeclaredMethod(bands, "TryResolveVisibleFrom", new[] { typeof(Map), store,
+                    typeof(IntVec3), typeof(bool), typeof(IntVec3).MakeByRefType(), typeof(int).MakeByRefType() });
+                nativeBelow = BindNativeBelow(store, comp, resolve);
+            }
+            catch (Exception error)
+            {
+                IntegrationStatus.NoteFailure("AASB2 below projection", "native visibility resolver", error);
+            }
+        }
+
+        private static Func<Map, Func<IntVec3, IntVec3>> BindNativeBelow(Type store, MethodInfo comp, MethodInfo resolve)
+        {
+            NativePatchContract.Check(comp);
+            NativePatchContract.Check(resolve);
+            var bind = AccessTools.DeclaredMethod(typeof(BandCompatibility), nameof(CreateNativeBelow)).MakeGenericMethod(store);
+            return (Func<Map, Func<IntVec3, IntVec3>>)bind.Invoke(null, new object[] { comp, resolve });
+        }
+
+        private delegate bool NativeVisibility<T>(Map map, T bands, IntVec3 cell, bool unfogged,
+            out IntVec3 below, out int drop);
+
+        private static Func<Map, Func<IntVec3, IntVec3>> CreateNativeBelow<T>(MethodInfo comp, MethodInfo resolve)
+        {
+            var lookup = comp.CreateDelegate<Func<Map, T>>();
+            var descend = resolve.CreateDelegate<NativeVisibility<T>>();
+            return map =>
+            {
+                var bands = lookup(map);
+                return cell => descend(map, bands, cell, true, out var below, out _) ? below : cell;
+            };
         }
 
         private static T Find<T>(Type type, string name, Type returns, params Type[] args) where T : Delegate
@@ -174,11 +227,14 @@ namespace AASB2ExtendedCompatibility
             band != null && gutter != null && other.InBounds(map) && !gutter(map, other) &&
             band(map, origin) == band(map, other);
 
+        internal static bool IsOtherBand(Map map, IntVec3 origin, IntVec3 target) =>
+            TryLocate(map, origin, out _, out int source) && IsOnOtherFloor(map, source, target);
+
         internal static bool IsOnOtherFloor(Map map, int originFloor, IntVec3 other) =>
             band != null && gutter != null && other.InBounds(map) &&
             band(map, other) != originFloor && !gutter(map, other);
 
-        private const string GlassDeck = "AASBExt_ExperimentalGlassFloor";
+        internal const string GlassDeck = "AASBExt_ExperimentalGlassFloor";
         private const string RoofSurface = "AB_RoofSurface";
 
         internal static bool TryAperture(Map map, IntVec3 upper, out IntVec3 lower)
@@ -193,24 +249,22 @@ namespace AASB2ExtendedCompatibility
                 return false;
 
             return terrain == GlassDeck
-                ? grid.UnderTerrainAt(upper)?.defName == RoofSurface || grid.BaseTerrainAt(upper)?.defName == RoofSurface
+                ? grid.BaseTerrainAt(upper)?.defName == RoofSurface ||
+                    MountainFloor.IsMountainPair(map, upper, map.roofGrid.RoofAt(lower)) &&
+                    MountainFloor.HasEnclosedSurface(map, upper)
                 : HasSkylight(map, lower);
         }
 
         internal static bool SkylightsReadyEnabled => skyAt != null &&
             CompatibilityStatus.FloorSettings?.EnableDubsSkylights != false;
 
-        internal static bool LightPassable(Map map, IntVec3 lower, IntVec3 upper) =>
-            map.roofGrid.RoofAt(lower)?.isThickRoof != true && map.edificeGrid[lower]?.def.blockLight != true &&
-            map.edificeGrid[upper]?.def.blockLight != true;
-
-        internal static bool TryLightOpening(Map map, IntVec3 lower, out IntVec3 upper)
+        internal static bool TryLightOpening(Map map, IntVec3 lower, out IntVec3 upper, bool mountainArtificial = false)
         {
             upper = IntVec3.Invalid;
             if (!lower.InBounds(map) || !GlassVisualMap.TryUpperIndex(map, map.cellIndices.CellToIndex(lower), out int index))
                 return false;
             upper = map.cellIndices.IndexToCell(index);
-            return LightPassable(map, lower, upper);
+            return GlassLightTransfer.CanTransmit(map, lower, upper, mountainArtificial);
         }
 
         internal static bool TryGlass(Map map, IntVec3 upper, out IntVec3 lower, out string reason)
@@ -222,6 +276,13 @@ namespace AASB2ExtendedCompatibility
                 return false;
             }
             lower = map.cellIndices.IndexToCell(index);
+            if (map.terrainGrid.TerrainAt(upper)?.defName == GlassDeck &&
+                MountainFloor.IsMountainPair(map, upper, map.roofGrid.RoofAt(lower)) &&
+                MountainFloor.Rejection(map, upper, lower) != null)
+            {
+                reason = "mountain cell obstructed";
+                return false;
+            }
             return ViewPassable(map, lower, out reason);
         }
 
@@ -252,6 +313,8 @@ namespace AASB2ExtendedCompatibility
             if (mapField?.FieldType != typeof(Map) || dirty?.ReturnType != typeof(void) ||
                 !TryPatch(harmony, dirty, postfix: nameof(InvalidateProjectedThings)))
                 Log.Warning("[AASB2 Extended] Glass mesh changes require a full section refresh.");
+            else if (NativeBelowReady)
+                SectionLayer_ProjectedGas.DirtyHookReady = true;
             var getMap = AccessTools.PropertyGetter(typeof(MapDrawLayer), "Map");
             if (getMap?.ReturnType == typeof(Map) && AccessTools.Field(typeof(SectionLayer), "section")?.FieldType == typeof(Section))
             {
@@ -301,6 +364,7 @@ namespace AASB2ExtendedCompatibility
                 GlassVisualMap.UpdateOpening(___map, __0);
             if (!dirtyingProjection && (terrainChanged || (__1 & (ulong)MapMeshFlagDefOf.GroundGlow) != 0))
                 GlassLightTransfer.InvalidateBelow(___map, __0, terrainChanged);
+            SectionLayer_ProjectedGas.InvalidateAbove(___map, __0, __1);
             if (((__1 & relevant) == 0 && !terrainChanged) || !GlassVisualMap.MayShowOpenings(___map) ||
                 !TryAdjacent(___map, __0, true, out _))
                 return;
@@ -616,10 +680,45 @@ namespace AASB2ExtendedCompatibility
             BandCompatibility.DirtyAbove(map, cell);
             if (TryLowerIndex(map, map.cellIndices.CellToIndex(cell), out _))
                 GlassLightTransfer.InvalidateBelow(map, cell, true);
+            RefreshMountainOpening(cell);
             if (BandCompatibility.TryAdjacent(map, cell, true, out var upper))
+            {
+                RefreshMountainOpening(upper);
                 GlassLightTransfer.InvalidateBelow(map, upper, true);
+            }
         }
 
-        private void DirtyFogAbove(IntVec3 cell, bool fogged) => BandCompatibility.DirtyAbove(map, cell);
+        private void RefreshMountainOpening(IntVec3 upper)
+        {
+            var terrain = map.terrainGrid;
+            if (terrain.TerrainAt(upper)?.defName == BandCompatibility.GlassDeck &&
+                UpdateOpening(map, upper) && Enabled)
+                map.mapDrawer.MapMeshDirty(upper, MapMeshFlagDefOf.Terrain, true, false);
+        }
+
+        private void DirtyFogAbove(IntVec3 cell, bool fogged)
+        {
+            BandCompatibility.DirtyAbove(map, cell);
+            if (!GlassLightTransfer.Enabled || !GlassLightTransfer.MountainEnabled)
+                return;
+            int index = map.cellIndices.CellToIndex(cell);
+            if (TryLowerIndex(map, index, out _))
+                GlassLightTransfer.InvalidateBelow(map, cell, true);
+            if (TryUpperIndex(map, index, out int upper))
+                GlassLightTransfer.InvalidateBelow(map, map.cellIndices.IndexToCell(upper), true);
+        }
+
+        internal void RefreshMountainLights()
+        {
+            if (!EnsureIndex())
+                return;
+            foreach (int upperIndex in openings.UpperIndices)
+            {
+                var upper = map.cellIndices.IndexToCell(upperIndex);
+                if (openings.TryLower(upperIndex, out int lowerIndex) &&
+                    MountainFloor.IsMountainPair(map, upper, map.roofGrid.RoofAt(map.cellIndices.IndexToCell(lowerIndex))))
+                    GlassLightTransfer.InvalidateBelow(map, upper, true);
+            }
+        }
     }
 }

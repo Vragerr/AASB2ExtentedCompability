@@ -7,6 +7,7 @@ namespace AASB2ExtendedCompatibility
         private readonly Dictionary<int, int> lowerByUpper = new();
         private readonly Dictionary<int, int> upperByLower = new();
 
+        internal Dictionary<int, int>.KeyCollection UpperIndices => lowerByUpper.Keys;
         internal bool Empty => lowerByUpper.Count == 0;
 
         internal bool TryLower(int upper, out int lower) => lowerByUpper.TryGetValue(upper, out lower);
