@@ -2,16 +2,26 @@ using Verse;
 
 namespace AASB2ExtendedCompatibility
 {
-    public sealed class FloorPrototypeSettings : ModSettings
+    public sealed partial class FloorPrototypeSettings : ModSettings
     {
-        public bool EnablePlacement;
-        public bool EnableVisual;
-        public bool EnableFactoryPorts;
+        public bool EnablePlacement = true;
+        public bool CompactStairRoof;
+        public bool EnableStairWeatherMask = true;
+        public bool EnableMountainGlass = true;
+        public bool EnableMountainVents = true;
+        public bool EnableMountainArtificialLight = true;
+        public bool EnableMiliraFlight = true;
+        public bool EnableProjectileFlight = true;
+        public bool EnableSearchlight = true;
+        public bool EnableCeleTechTurrets = true;
+        public bool ShowLowerFloorFog = true;
+        public bool EnableScatterGeometry = true;
+        public bool EnableVisual = true;
+        public bool EnableDynamicProjection = true;
+        public bool EnableDamageIndicators = true;
+        public bool EnableFactoryPorts = true;
         public bool EnableDubsSkylights = true;
         // Retain the pre-DEV preference for settings compatibility. Startup uses the new opt-in.
-        public bool EnableEndlessHorizon = true;
-        public bool EnableDevelopmentHorizon;
-        public bool EnableUpperHorizon;
         public bool EnableRimefellerRisers = true;
         public bool EnableDbhRiserRecovery = true;
         public bool EnableDchRisers = true;
@@ -28,16 +38,27 @@ namespace AASB2ExtendedCompatibility
 
         public override void ExposeData()
         {
-            Scribe_Values.Look(ref EnablePlacement, "enableExperimentalFloorPlacement", false);
-            Scribe_Values.Look(ref EnableVisual, "enableExperimentalGlassTerrainView", false);
-            Scribe_Values.Look(ref EnableFactoryPorts, "enableVerticalFactoryPorts", false);
+            Scribe_Values.Look(ref EnablePlacement, "enableExperimentalFloorPlacement", true, true);
+            Scribe_Values.Look(ref CompactStairRoof, "compactStairRoof", false);
+            Scribe_Values.Look(ref EnableStairWeatherMask, "enableStairWeatherMask", true, true);
+            Scribe_Values.Look(ref EnableMountainGlass, "enableMountainGlass", true);
+            Scribe_Values.Look(ref EnableMountainVents, "enableMountainVents", true);
+            Scribe_Values.Look(ref EnableMountainArtificialLight, "enableMountainArtificialLight", true, true);
+            Scribe_Values.Look(ref EnableScatterGeometry, "enableScatterGeometry", true, true);
+            Scribe_Values.Look(ref EnableProjectileFlight, "enableProjectileFlight", true, true);
+            Scribe_Values.Look(ref EnableSearchlight, "enableSearchlight", true);
+            Scribe_Values.Look(ref EnableCeleTechTurrets, "enableCeleTechTurrets", true);
+            Scribe_Values.Look(ref ShowLowerFloorFog, "showLowerFloorFog", true);
+            Scribe_Values.Look(ref EnableMiliraFlight, "enableMiliraFlight", true, true);
+            ExposePsycastSettings();
+            Scribe_Values.Look(ref EnableVisual, "enableExperimentalGlassTerrainView", true, true);
+            Scribe_Values.Look(ref EnableDynamicProjection, "enableDynamicProjection", EnableVisual, true);
+            Scribe_Values.Look(ref EnableDamageIndicators, "enableDamageIndicators", true);
+            Scribe_Values.Look(ref EnableFactoryPorts, "enableVerticalFactoryPorts", true, true);
             Scribe_Values.Look(ref EnableDubsSkylights, "enableDubsSkylights", true);
             Scribe_Values.Look(ref EnableRimefellerRisers, "enableRimefellerRisers", true);
             Scribe_Values.Look(ref EnableDbhRiserRecovery, "enableDbhRiserRecovery", true);
             Scribe_Values.Look(ref EnableDchRisers, "enableDchRisers", true);
-            Scribe_Values.Look(ref EnableEndlessHorizon, "enableEndlessHorizon", true);
-            Scribe_Values.Look(ref EnableDevelopmentHorizon, "enableDevelopmentHorizon", false);
-            Scribe_Values.Look(ref EnableUpperHorizon, "enableUpperHorizon", false);
             Scribe_Values.Look(ref EnableSkiptech, "enableSkiptech", true);
             Scribe_Values.Look(ref EnableGlassLight, "enableGlassLight", true);
             Scribe_Values.Look(ref EnableVentExchange, "enableVentExchange", true);

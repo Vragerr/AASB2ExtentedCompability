@@ -13,7 +13,7 @@ namespace AASB2ExtendedCompatibility
         private static string latest;
         private static bool failed;
 
-        internal static void Write(string topic, string report)
+        internal static bool Write(string topic, string report)
         {
             string pending = null;
             try
@@ -37,11 +37,13 @@ namespace AASB2ExtendedCompatibility
                 latest = path;
                 failed = false;
                 Log.Message("[AASB2Extended] Diagnostic report saved to " + path);
+                return true;
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
                 failed = true;
                 Log.Warning("[AASB2Extended] Could not write diagnostic report: " + error.Message);
+                return false;
             }
             finally
             {
@@ -60,8 +62,21 @@ namespace AASB2ExtendedCompatibility
                 listing.Label("AASBExt.Diagnostics.Failed".Translate());
             if (latest != null)
                 listing.Label("AASBExt.Diagnostics.Latest".Translate(latest));
-            if (Directory.Exists(Folder) && listing.ButtonText("AASBExt.Diagnostics.Open".Translate()))
+            if (listing.ButtonText("AASBExt.Diagnostics.Open".Translate()))
+                OpenFolder();
+        }
+
+        internal static void OpenFolder()
+        {
+            try
+            {
+                Directory.CreateDirectory(Folder);
                 Application.OpenURL(new Uri(Folder + Path.DirectorySeparatorChar).AbsoluteUri);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Log.Warning("[AASB2Extended] Could not open diagnostics folder: " + error.Message);
+            }
         }
     }
 }

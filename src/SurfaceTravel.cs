@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using AsAboveSoBelow;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -12,6 +13,11 @@ using Verse.AI.Group;
 namespace AASB2ExtendedCompatibility
 {
     [StaticConstructorOnStartup]
+    internal static class SurfaceTravelStartup
+    {
+        static SurfaceTravelStartup() => SurfaceTravel.Install();
+    }
+
     internal static class SurfaceTravel
     {
         internal const string ExitOwner = CompatibilityStatus.HarmonyId + ".surface-exit";
@@ -24,7 +30,7 @@ namespace AASB2ExtendedCompatibility
         private static Func<bool> crossLevelTravel;
         private static AccessTools.FieldRef<Reachability, Map> reachMap;
 
-        static SurfaceTravel()
+        internal static void Install()
         {
             if (!ModsConfig.IsActive("astryl.asabovesobelow2") || !BandCompatibility.PortsReady)
                 return;
@@ -58,10 +64,6 @@ namespace AASB2ExtendedCompatibility
                 new[] { typeof(Pawn), typeof(IntVec3).MakeByRefType(), typeof(TraverseMode), typeof(bool) });
             var random = AccessTools.DeclaredMethod(typeof(RCellFinder), nameof(RCellFinder.TryFindRandomExitSpot),
                 new[] { typeof(Pawn), typeof(IntVec3).MakeByRefType(), typeof(TraverseMode) });
-            var positive = AccessTools.DeclaredMethod(typeof(Trigger_PawnCanReachMapEdge), "ActivateOn",
-                new[] { typeof(Lord), typeof(TriggerSignal) });
-            var negative = AccessTools.DeclaredMethod(typeof(Trigger_PawnCannotReachMapEdge), "ActivateOn",
-                new[] { typeof(Lord), typeof(TriggerSignal) });
             if (destination?.ReturnType != typeof(bool) || !destination.IsStatic ||
                 best?.ReturnType != typeof(bool) || !best.IsStatic || random?.ReturnType != typeof(bool) || !random.IsStatic ||
                 canReachEdge?.ReturnType != typeof(bool) || !canReachEdge.IsStatic || settings?.IsStatic != true ||
@@ -71,12 +73,9 @@ namespace AASB2ExtendedCompatibility
             goodDestination = destination.CreateDelegate<Func<IntVec3, Pawn, bool, bool>>();
             crossLevelTravel = (Func<bool>)AccessTools.DeclaredMethod(typeof(SurfaceTravel), nameof(BindCrossLevel))
                 .MakeGenericMethod(settings.ReturnType).Invoke(null, new object[] { settings, cross });
-            RequireSingleCall(positive, canReachEdge);
-            RequireSingleCall(negative, canReachEdge);
             Patch(harmony, best, nameof(BestExit), false);
             Patch(harmony, random, nameof(RandomExit), false);
-            Patch(harmony, positive, nameof(VisitTrigger), true);
-            Patch(harmony, negative, nameof(VisitTrigger), true);
+            Patch(harmony, canReachEdge, nameof(VisitorCanReachEdge), false);
             exitsReady = true;
         }
 
@@ -175,20 +174,13 @@ namespace AASB2ExtendedCompatibility
                 throw new InvalidOperationException("Patch registration failed: " + target.Name);
         }
 
-        private static IEnumerable<CodeInstruction> VisitTrigger(IEnumerable<CodeInstruction> instructions)
+        private static void VisitorCanReachEdge(Pawn __0, ref bool __result)
         {
-            var native = AccessTools.DeclaredMethod(typeof(ReachabilityUtility), nameof(ReachabilityUtility.CanReachMapEdge),
-                new[] { typeof(Pawn) });
-            var body = instructions.ToList();
-            var hit = body.Single(op => op.Calls(native));
-            hit.opcode = OpCodes.Call;
-            hit.operand = AccessTools.DeclaredMethod(typeof(SurfaceTravel), nameof(VisitorCanReachEdge));
-            return body;
+            if (!__result && __0?.Spawned == true &&
+                (__0.CurJob?.exitMapOnArrival == true || __0.GetLord()?.CurLordToil is LordToil_ExitMap ||
+                 __0.GetLord()?.LordJob is LordJob_VisitColony or LordJob_TradeWithColony))
+                __result = TryExit(__0, TraverseMode.ByPawn, false, out _);
         }
-
-        private static bool VisitorCanReachEdge(Pawn pawn) =>
-            pawn.CanReachMapEdge() || ((pawn.GetLord()?.LordJob is LordJob_VisitColony or LordJob_TradeWithColony) &&
-                TryExit(pawn, TraverseMode.ByPawn, false, out _));
 
         private static void BestExit(Pawn __0, ref IntVec3 __1, TraverseMode __2, bool __3, ref bool __result)
         {
@@ -206,17 +198,18 @@ namespace AASB2ExtendedCompatibility
         {
             cell = IntVec3.Invalid;
             if (!exitsReady || pawn?.Spawned != true || pawn.Faction == Faction.OfPlayerSilentFail ||
-                !BandCompatibility.TrySurface(pawn.Map, out var bounds))
+                ABBands.CompOf(pawn.Map) is not { Banded: true } bands)
                 return false;
             var map = pawn.Map;
+            var bounds = bands.RectOfBand(bands.surfaceBand);
             if (!bounds.Contains(pawn.Position) && !crossLevelTravel())
                 return false;
             var grid = map.exitMapGrid;
             if (grid == null)
                 return false;
             var origin = pawn.Position;
-            if (BandCompatibility.TryLocate(map, origin, out var local, out _))
-                origin = new IntVec3(bounds.minX + local.x, 0, bounds.minZ + local.z);
+            if (origin.InBounds(map) && !bands.InGutter(origin))
+                origin = bands.Translate(origin, bands.surfaceBand);
             return TrySelect(bounds, origin, candidate =>
                 candidate.InBounds(map) && (!grid.MapUsesExitGrid || grid.IsExitCell(candidate)) &&
                 goodDestination(candidate, pawn, true) &&
@@ -261,7 +254,8 @@ namespace AASB2ExtendedCompatibility
             if (reach.CanReachMapEdge(cell, parms))
                 return true;
             var map = reachMap(reach);
-            return BandCompatibility.TrySurface(map, out var bounds) && IsPerimeter(bounds, cell) &&
+            return (NativeEdgeQueries.IsSelectedEntryEdge(map, cell) ||
+                BandCompatibility.TrySurface(map, out var bounds) && IsPerimeter(bounds, cell)) &&
                 cell.Standable(map) && cell.GetRegion(map, RegionType.Set_Passable) is Region region &&
                 region.Allows(parms, true);
         }

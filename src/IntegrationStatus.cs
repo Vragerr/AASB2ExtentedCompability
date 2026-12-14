@@ -65,30 +65,40 @@ namespace AASB2ExtendedCompatibility
         internal static void LogStatus()
         {
             var report = new StringBuilder("[AASB2 Extended] Integration status");
+            report.AppendLine().Append("Psycasts: ").Append(PsycastCompatibility.Status);
+            report.AppendLine().Append("Projectile flight: ").Append(BandProjectileFlight.Status);
+            report.AppendLine().Append(AsAboveSoBelow.ABBandArrivals.CounterReport());
+            report.AppendLine().Append("Lower-floor fog: ").Append(OpenAirFog.Status);
             var factory = new[] { "astryl.asabovesobelow2", "vanillaexpanded.vfefactory" };
-            bool horizonEnabled = CompatibilityStatus.HorizonAtStartup;
-            if (ModsConfig.IsActive(HorizonCompatibility.Package) &&
-                CompatibilityStatus.FloorSettings?.EnableDevelopmentHorizon != horizonEnabled)
-                report.AppendLine().Append("Endless Horizon: restart pending.");
-            var horizon = new[] { "astryl.asabovesobelow2", HorizonCompatibility.Package };
             var owner = CompatibilityStatus.HarmonyId;
+            Append(report, "Receiving-side wild miss", owner + ".projectile-wild-miss", 2,
+                new[] { "astryl.asabovesobelow2" }, setting: BandProjectileFlight.Enabled);
+            Append(report, "Searchlight cast and attachment", owner + ".searchlight", 2,
+                new[] { "astryl.asabovesobelow2", BandSearchlight.Package },
+                setting: CompatibilityStatus.FloorSettings?.EnableSearchlight == true);
             Append(report, "Factory transfer", owner + ".factory-ports", 7, factory,
+                setting: CompatibilityStatus.FloorSettings?.EnableFactoryPorts == true,
                 targetDef: DefDatabase<ResearchProjectDef>.GetNamedSilentFail("VFE_BasicFactories") != null,
                 failed: Failures.Keys.Any(key => key.StartsWith("Factory transfer")));
             Append(report, "Factory presentation", owner + ".factory-ui", 2, factory,
                 failed: Failures.Keys.Any(key => key.StartsWith("Factory presentation")));
             Append(report, "Factory cargo return", owner + ".factory-return", 1, factory);
-            Append(report, "Endless Horizon surface", owner + ".horizon", 3, horizon, setting: horizonEnabled);
-            Append(report, "Endless Horizon upper rendering", owner + ".horizon-upper", 7, horizon, setting: horizonEnabled);
-            Append(report, "Endless Horizon curtain", owner + ".horizon-curtain", 3, horizon, setting: horizonEnabled,
-                failed: Failures.Keys.Any(key => key.StartsWith("Endless Horizon curtain")));
-            Append(report, "Endless Horizon build counter", owner + ".horizon-monitor", 1, horizon, setting: horizonEnabled);
-            Append(report, "Endless Horizon geological scatter", owner + ".horizon-geological-scatter", 1, horizon, setting: horizonEnabled);
-            Append(report, "Endless Horizon surface samples", owner + ".horizon-surface-samples", 2, horizon, setting: horizonEnabled);
             Append(report, "Glass dynamic", owner + ".glass-dynamic", 1, new[] { "astryl.asabovesobelow2" },
                 setting: CompatibilityStatus.FloorSettings?.EnableVisual == true);
             Append(report, "Glass direct submissions", owner + ".glass-direct", 1, new[] { "astryl.asabovesobelow2" },
                 setting: CompatibilityStatus.FloorSettings?.EnableVisual == true);
+            Append(report, "Milira flight", MiliraFlightCompatibility.Owner, 7,
+                new[] { "astryl.asabovesobelow2", MiliraFlightCompatibility.Package },
+                setting: MiliraFlightCompatibility.EnabledAtStartup,
+                failed: Failures.Keys.Any(key => key.StartsWith("Milira flight")));
+            report.AppendLine().Append("Mountain glass=").Append(CompatibilityStatus.FloorSettings?.EnableMountainGlass)
+                .Append(" vent=").Append(CompatibilityStatus.FloorSettings?.EnableMountainVents)
+                .Append(" artificial light=").Append(GlassLightTransfer.MountainEnabled && GlassLightTransfer.Enabled)
+                .Append(" raw GlowGrid contract=").Append(GlassLightTransfer.MountainContractReady)
+                .Append(" band contracts=").Append(BandCompatibility.PortsReady)
+                .Append(" frame guard=").Append(GlassDeckConstruction.Ready)
+                .Append(" compact stairs=").Append(CompatibilityStatus.FloorSettings?.CompactStairRoof)
+                .Append(" stair contract=").Append(StairRoofCompatibility.Ready);
             Append(report, "Ordinary melee commit", owner + ".melee-commit", 1, new[] { "astryl.asabovesobelow2" });
             Append(report, "Glass gameplay light transfer", owner + ".glass-light-transfer", 2,
                 new[] { "astryl.asabovesobelow2" },
@@ -134,10 +144,41 @@ namespace AASB2ExtendedCompatibility
                 failed: Failures.Keys.Any(key => key.StartsWith("Native transit legs")));
             Append(report, "Native touch perimeter", NativeTouchPerimeter.Owner, 2, new[] { "astryl.asabovesobelow2" },
                 failed: Failures.Keys.Any(key => key.StartsWith("Native touch perimeter")));
-            Append(report, "Surface visitor exits", SurfaceTravel.ExitOwner, 4, new[] { "astryl.asabovesobelow2" },
+            Append(report, "Surface visitor exits", SurfaceTravel.ExitOwner, 3, new[] { "astryl.asabovesobelow2" },
                 failed: Failures.Keys.Any(key => key.StartsWith(SurfaceTravel.ExitOwner)));
+            Append(report, "Planar building shoot source", owner + ".planar-shoot-source", 1,
+                new[] { "astryl.asabovesobelow2" }, failed: Failures.ContainsKey("Directed weapon / projected building shoot source"));
+            Append(report, "Planar single-shot burst fuel", owner + ".planar-burst-fuel", 1,
+                new[] { "astryl.asabovesobelow2" }, failed: Failures.ContainsKey("Directed weapon / single-shot burst fuel"));
+            Append(report, "Rimatomics turret aim", NativeTurretAim.Owner, 4,
+                new[] { "astryl.asabovesobelow2", NativeTurretAim.Package },
+                setting: BandProjectileFlight.Enabled, failed: Failures.Keys.Any(key => key.StartsWith("Rimatomics turret aim")));
+            if (ModsConfig.IsActive(CeleTechTurrets.Package))
+                report.AppendLine($"CeleTech turrets: registered={CeleTechTurrets.Ready}, enabled={CeleTechTurrets.Enabled}");
+            Append(report, "Logical exit candidates", owner + ".logical-exit-geometry", 2, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.ContainsKey("Map edges / logical exit candidates"));
+            Append(report, "Destructive path segments", owner + ".obstruction-path", 3, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.ContainsKey("Obstruction paths / native destructive search"));
+            Append(report, "Visitor exit ownership", owner + ".visitor-exit-ownership", 5, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.ContainsKey("Visitor exit / native Lord ownership"));
+            Append(report, "Routed two-point overlays", owner + ".routed-attached-motes", 3, new[] { "astryl.asabovesobelow2" },
+                setting: BandDraw.Enabled, failed: Failures.ContainsKey("Dynamic projection / two-point projectile motes"));
+            Append(report, "Routed projectile terminal direction", owner + ".routed-attached-terminal", 1, new[] { "ancot.ancotlibrary" },
+                setting: BandDraw.Enabled, failed: Failures.ContainsKey("Dynamic projection / projectile terminal orientation"));
+            Append(report, "Projected damage indicators", DamageIndicatorProjection.Owner, 4,
+                new[] { "astryl.asabovesobelow2", DamageIndicatorProjection.Package },
+                setting: CompatibilityStatus.FloorSettings?.EnableDamageIndicators == true,
+                failed: Failures.ContainsKey("Damage Indicators / native text overlay"));
+            Append(report, "Dubs Mint Minimap active floor", MinimapBandRefresh.Owner, 1,
+                new[] { "astryl.asabovesobelow2", "dubwise.dubsmintminimap" },
+                failed: Failures.ContainsKey("Dubs Mint Minimap / active floor refresh"));
             Append(report, "Surface pawn entry", SurfaceTravel.PawnEntryOwner, 1, new[] { "astryl.asabovesobelow2" },
                 failed: Failures.Keys.Any(key => key.StartsWith(SurfaceTravel.PawnEntryOwner)));
+            Append(report, "Rock generation cleanup", owner + ".rock-generation-cleanup", 1, new[] { "astryl.asabovesobelow2" },
+                failed: Failures.ContainsKey("Map generation / rock generation cleanup"));
+            Append(report, "Landform rock scatter", owner + ".rock-mineable-guard", 1,
+                new[] { "astryl.asabovesobelow2", "m00nl1ght.geologicallandforms", "m00nl1ght.worldtechlevel" },
+                failed: Failures.ContainsKey("Map generation / rock mineable result"));
             Append(report, "Surface animal entry", SurfaceTravel.EntryOwner, 1, new[] { "astryl.asabovesobelow2" },
                 failed: Failures.Keys.Any(key => key.StartsWith(SurfaceTravel.EntryOwner)));
             Append(report, "Monolyn distributors", MonolynColumns.Owner, 7,
@@ -153,7 +194,7 @@ namespace AASB2ExtendedCompatibility
                 setting: CompatibilityStatus.FloorSettings?.GuardMissingSilhouettes != false,
                 failed: Failures.Keys.Any(key => key.StartsWith("Missing pawn silhouette")));
             foreach (var entry in Failures)
-                report.AppendLine().Append("  PATCH_INSTALL_FAILED ").Append(entry.Key).Append(" — ").Append(entry.Value);
+                report.AppendLine().Append("  PATCH_INSTALL_FAILED ").Append(entry.Key).Append(" � ").Append(entry.Value);
             DiagnosticReports.Write("compatibility", report.ToString());
         }
     }

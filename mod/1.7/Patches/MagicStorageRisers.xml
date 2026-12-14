@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[@Name="MS_StorageConduitBase" and defName="MS_StorageConduit"]</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs</xpath>
+      <value>
+        <ThingDef ParentName="MS_StorageConduitBase">
+          <defName>AASBExt_MagicStorageRiserCarrier</defName>
+          <label>vertical storage conduit</label>
+          <designationCategory IsNull="True" />
+          <selectable>false</selectable>
+          <useHitPoints>false</useHitPoints>
+          <statBases><Flammability>0</Flammability></statBases>
+          <graphicData>
+            <color>(0.3,0.85,1,0)</color>
+            <shaderType>Transparent</shaderType>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="AB_ColumnData" and not(comps/li/compClass="AASB2ExtendedCompatibility.CompMagicStorageRiser")]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="AB_ColumnData"]/comps</xpath>
+      <match Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="AB_ColumnData"]/comps</xpath>
+        <value><li><compClass>AASB2ExtendedCompatibility.CompMagicStorageRiser</compClass></li></value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="AB_ColumnData"]</xpath>
+        <value><comps><li><compClass>AASB2ExtendedCompatibility.CompMagicStorageRiser</compClass></li></comps></value>
+      </nomatch>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="AB_WallRiserData" and not(comps/li/compClass="AASB2ExtendedCompatibility.CompMagicStorageRiser")]</xpath>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="AB_WallRiserData"]/comps</xpath>
+      <match Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="AB_WallRiserData"]/comps</xpath>
+        <value><li><compClass>AASB2ExtendedCompatibility.CompMagicStorageRiser</compClass></li></value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ThingDef[defName="AB_WallRiserData"]</xpath>
+        <value><comps><li><compClass>AASB2ExtendedCompatibility.CompMagicStorageRiser</compClass></li></comps></value>
+      </nomatch>
+    </match>
+  </Operation>
+</Patch>

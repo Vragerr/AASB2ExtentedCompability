@@ -13,19 +13,30 @@ namespace AASB2ExtendedCompatibility
             lower = IntVec3.Invalid;
             if (!BandCompatibility.IsBanded(map) || !upper.InBounds(map) ||
                 !BandCompatibility.TryAdjacent(map, upper, false, out lower) || !lower.InBounds(map) ||
-                BandCompatibility.Level(map, lower) < 0 ||
                 BandCompatibility.Level(map, upper) != BandCompatibility.Level(map, lower) + 1)
                 return "AASBExt.Vent.NoPair";
 
             var roof = map.roofGrid.RoofAt(lower);
-            if (roof?.isNatural == true)
-                return "AASBExt.Vent.NaturalRoof";
-
-            var grid = map.terrainGrid;
-            if (roof == null || (grid.TerrainAt(upper)?.defName != "AB_RoofSurface" &&
-                grid.UnderTerrainAt(upper)?.defName != "AB_RoofSurface" &&
-                grid.BaseTerrainAt(upper)?.defName != "AB_RoofSurface"))
-                return "AASBExt.Vent.RequiresConstructedRoof";
+            if (MountainFloor.IsMountainPair(map, upper, roof))
+            {
+                if (!BandCompatibility.PortsReady)
+                    return "AASBExt.Mountain.Unavailable";
+                if (CompatibilityStatus.FloorSettings?.EnableMountainVents == false)
+                    return "AASBExt.Mountain.VentDisabled";
+                string error = MountainFloor.Rejection(map, upper, lower);
+                if (error != null)
+                    return error;
+            }
+            else
+            {
+                if (BandCompatibility.Level(map, lower) < 0)
+                    return "AASBExt.Vent.NoPair";
+                var grid = map.terrainGrid;
+                if (roof == null || (grid.TerrainAt(upper)?.defName != "AB_RoofSurface" &&
+                    grid.UnderTerrainAt(upper)?.defName != "AB_RoofSurface" &&
+                    grid.BaseTerrainAt(upper)?.defName != "AB_RoofSurface"))
+                    return "AASBExt.Vent.RequiresConstructedRoof";
+            }
 
             if (map.edificeGrid[lower]?.def.Fillage == FillCategory.Full)
                 return "AASBExt.Vent.BlockedBelow";

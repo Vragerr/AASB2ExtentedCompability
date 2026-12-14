@@ -10,7 +10,8 @@ namespace AASB2ExtendedCompatibility
         internal readonly record struct Route(Edge First, float Cost, IReadOnlyList<Edge> Steps);
 
         internal static Route? Find(int count, Func<int, int> band, Func<int, bool> canEnter,
-            Func<int, bool> canExit, Func<int, int, float> walk, Func<int, float> finish, Func<int, int, bool> canJump, float jumpCost, bool allowStairs = false, bool captureSteps = true, int? reachGoalBand = null)
+            Func<int, bool> canExit, Func<int, int, float> walk, Func<int, float> finish, Func<int, int, bool> canJump, float jumpCost, bool allowStairs = false, bool captureSteps = true, int? reachGoalBand = null,
+            Func<int, int, float, float, float> boundedWalk = null, Func<int, float, float, float> boundedFinish = null)
         {
             if (count < 2 || !float.IsFinite(jumpCost) || jumpCost <= 0)
                 return null;
@@ -21,7 +22,7 @@ namespace AASB2ExtendedCompatibility
             try
             {
                 return FindCore(count, band, canEnter, canExit, walk, finish, canJump, jumpCost, allowStairs,
-                    best, previous, closed, nodes, captureSteps, reachGoalBand);
+                    best, previous, closed, nodes, captureSteps, reachGoalBand, boundedWalk, boundedFinish);
             }
             finally
             {
@@ -33,7 +34,8 @@ namespace AASB2ExtendedCompatibility
 
         private static Route? FindCore(int count, Func<int, int> band, Func<int, bool> canEnter,
             Func<int, bool> canExit, Func<int, int, float> walk, Func<int, float> finish, Func<int, int, bool> canJump,
-            float jumpCost, bool allowStairs, float[] best, int[] previous, bool[] closed, int nodes, bool captureSteps, int? reachGoalBand)
+            float jumpCost, bool allowStairs, float[] best, int[] previous, bool[] closed, int nodes, bool captureSteps, int? reachGoalBand,
+            Func<int, int, float, float, float> boundedWalk, Func<int, float, float, float> boundedFinish)
         {
             Array.Fill(previous, -1, 0, nodes);
             Array.Clear(closed, 0, nodes);
@@ -127,7 +129,8 @@ namespace AASB2ExtendedCompatibility
                 bool boarding = (current & 1) == 1;
                 if (!boarding)
                 {
-                    float total = cost + FinishCost(from);
+                    float total = cost + (reachGoalBand.HasValue || boundedFinish == null
+                        ? FinishCost(from) : boundedFinish(from, cost, totalCost));
                     if (total < totalCost)
                     {
                         last = current;
@@ -149,7 +152,9 @@ namespace AASB2ExtendedCompatibility
                     int next = 2 * to + (boarding ? 0 : 1);
                     if (closed[next] || minimumNextCost >= best[next] || (boarding ? same || !canExit(to) || canJump?.Invoke(from, to) == false : (!same && !allowStairs)))
                         continue;
-                    float candidate = boarding ? minimumNextCost : cost + walk(from, to);
+                    float candidate = boarding ? minimumNextCost : cost +
+                        (same || reachGoalBand.HasValue || boundedWalk == null
+                            ? walk(from, to) : boundedWalk(from, to, cost, Math.Min(best[next], totalCost)));
                     if (candidate >= best[next] || candidate >= totalCost)
                         continue;
                     best[next] = candidate;
