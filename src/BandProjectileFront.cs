@@ -22,9 +22,10 @@ internal static class BandProjectileFront
     private static readonly MethodInfo Draw = AccessTools.DeclaredMethod(typeof(Graphics), nameof(Graphics.DrawMesh),
         new[] { typeof(Mesh), typeof(Matrix4x4), typeof(Material), typeof(int) });
     private static Action<Mesh, Matrix4x4, Material, int> drawNative;
-    private static AccessTools.FieldRef<ExpandableProjectile, bool> stopped;
+    // RimWorld inspects static field types in Dev Mode before initializing float menus.
+    private static AccessTools.FieldRef<object, bool> stopped;
     [ThreadStatic] private static float footprintInbound;
-    [ThreadStatic] private static ExpandableProjectile terminalFront;
+    [ThreadStatic] private static Projectile terminalFront;
     [ThreadStatic] private static Vector3 terminalStart;
     internal static bool Ready { get; private set; }
 
@@ -34,7 +35,7 @@ internal static class BandProjectileFront
         try
         {
             drawNative = Draw.CreateDelegate<Action<Mesh, Matrix4x4, Material, int>>();
-            stopped = AccessTools.FieldRefAccess<ExpandableProjectile, bool>("stopped");
+            stopped = AccessTools.FieldRefAccess<bool>(Front, "stopped");
             void Bind(string name, string hook, bool before = false, bool rewrite = false)
             {
                 var method = AccessTools.DeclaredMethod(Front, name);
@@ -202,7 +203,7 @@ internal static class BandProjectileFront
     }
 
     private static void BeginFootprint(ExpandableProjectile __instance, ref Vector3 start, ref Vector3 end,
-        out (float Inbound, ExpandableProjectile Front, Vector3 Start) __state)
+        out (float Inbound, Projectile Front, Vector3 Start) __state)
     {
         __state = (footprintInbound, terminalFront, terminalStart);
         terminalFront = null;
@@ -226,7 +227,7 @@ internal static class BandProjectileFront
         footprintInbound = 0f;
     }
 
-    private static void EndFootprint((float Inbound, ExpandableProjectile Front, Vector3 Start) __state) =>
+    private static void EndFootprint((float Inbound, Projectile Front, Vector3 Start) __state) =>
         (footprintInbound, terminalFront, terminalStart) = __state;
 
     private static float RemainingMinimum(ExpandableProjectileDef def) => def.minDistanceToAffect - footprintInbound;

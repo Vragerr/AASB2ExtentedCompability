@@ -116,6 +116,7 @@ internal static class PsycastAreas
     }
 
     private static bool blastInstalled, psycastBlast;
+    private static Type teslaProjectile;
     internal static void EnsureBlastCells()
     {
         if (blastInstalled)
@@ -131,6 +132,7 @@ internal static class PsycastAreas
         EnsureBlastCells();
         ImpactScope(harmony, Method(typeof(Projectile_Explosive), "Explode"));
         ImpactScope(harmony, Method(typeof(AbilityProjectile), "DoExplosion", typeof(Map), typeof(float)));
+        teslaProjectile = typeof(TeslaProjectile);
         psycastBlast = true;
     }
 
@@ -200,7 +202,7 @@ internal static class PsycastAreas
         var source = impact ?? BandProjectileFlight.CurrentImpact;
         if (bands?.Banded == true && (source != null && explosion.instigator == source.Launcher &&
             (explosion.projectile == source.def || explosion.projectile == null &&
-                (source is TeslaProjectile || source.PositionHeld == center)) ||
+                (teslaProjectile.IsInstanceOfType(source) || source.PositionHeld == center)) ||
             castArea is { Blast: true } area && explosion.instigator == area.Caster &&
             area.Targets.Any(target => target.Map == map && target.Cell == center)))
             cells.RemoveAll(cell => !PsycastMethods.SameFloor(bands, center, cell));
