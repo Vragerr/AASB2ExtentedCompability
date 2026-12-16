@@ -1,4 +1,4 @@
-# Build Extended 0.44.52
+# Build Extended 0.44.53
 
 The release was built against RimWorld 1.7.5028, Harmony and VEF for 1.7, and As Above, So Below 2 1.5.7 using Roslyn from .NET SDK 8.0.300. Use assemblies from your own local installations.
 

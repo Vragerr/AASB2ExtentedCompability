@@ -1,3 +1,8 @@
+# Extended 0.44.53
+
+- Fixed BD565957. With Development Mode enabled and Vanilla Expanded Framework absent, game startup could skip context-menu initialization. Move and item interaction menus now initialize with only Harmony and AASB2, with or without DLC.
+- Fixed a VEF type reference in the explosion callback shared with CeleTech. Vanilla Expanded Framework remains optional.
+
 # Extended 0.44.52 — changes since public 0.31.0 (Fixes)
 
 ## Combat

@@ -29,7 +29,8 @@ internal static class PsycastCommit
 {
     private static readonly Type[] Targets = { typeof(GlobalTargetInfo[]) };
     private static readonly Type ThisType = typeof(PsycastCommit);
-    private static readonly ConditionalWeakTable<CompAbilities, PsycastCompatibility.Pending> loadedJobs = new();
+    // CompAbilities derives from ThingComp. Keep its optional type out of static field metadata.
+    private static readonly ConditionalWeakTable<ThingComp, PsycastCompatibility.Pending> loadedJobs = new();
 
     internal static void Install(Harmony harmony)
     {
